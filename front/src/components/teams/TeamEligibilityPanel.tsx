@@ -53,7 +53,7 @@ export function TeamEligibilityRulesPanel({ active, team, disabled, onInvalid, o
     <div hidden={create} className="grid min-w-0 gap-3">
     {manage && <Button variant="primary" className="justify-self-start" disabled={blocked} onClick={() => setCreate(true)}>{text('create')}</Button>}
     {rules.list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-    <ul className="grid min-w-0 grid-cols-1 gap-3">{rules.list?.data.map((rule) => <li key={rule.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
+    <ul className="ui-card-grid">{rules.list?.data.map((rule) => <li key={rule.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
       <h5 className="font-bold [overflow-wrap:anywhere]">{rule.name} · {text(rule.status)}</h5>
       <p>{text('min_starters')} : {rule.min_starters} · {text('max_starters')} : {rule.max_starters} · {text('max_substitutes')} : {rule.max_substitutes}</p>
       <p className="[overflow-wrap:anywhere]">{text('platform')} : {rule.platform_key ?? text('noPlatform')} · {text('regions')} : {rule.allowed_regions.join(', ') || '—'} · {text('ranks')} : {rule.allowed_ranks.join(', ') || '—'}</p>
@@ -166,7 +166,7 @@ export function LineupEligibilityPanel({ active, team, lineup, disabled, onInval
       <p>{text('previewHint')}</p><Button type="submit" disabled={blocked}>{text('evaluate')}</Button>
     </form>}
     {list?.data.length === 0 && <p>{text('noReports')}</p>}
-    <ul className="grid min-w-0 grid-cols-1 gap-3">{list?.data.map((report) => <li key={report.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
+    <ul className="ui-card-grid">{list?.data.map((report) => <li key={report.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
       <h6 className="font-bold">{text(report.stage)} · {text(report.status)}</h6>
       <p>{new Date(report.evaluated_at).toLocaleString('fr')} · {report.actor_user_id}</p>
       <ul className="grid min-w-0 grid-cols-1 gap-2">{report.checks.map((check, index) => <li className="[overflow-wrap:anywhere]" key={index}>

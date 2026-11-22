@@ -53,7 +53,7 @@ export function WorkTasksPanel(props: CommunicationProps) {
       <div hidden={editor !== null} className="grid min-w-0 gap-4">
         <CommunicationLoadState {...{ loading, error }} />
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{list?.data.map((task) => <li key={task.id} className="ui-card grid min-w-0 gap-3 p-3">
+        <ul className="ui-card-grid ui-card-grid-wide">{list?.data.map((task) => <li key={task.id} className="ui-card grid min-w-0 gap-3 p-3">
           <h3 className="font-bold [overflow-wrap:anywhere]">{task.title}</h3><p>{text('status.' + task.status)}</p>
           {task.description && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{task.description}</p>}
           <p className="[overflow-wrap:anywhere]">{text('assignee')} : {task.assignee_label ?? text(task.assignee_id ? 'unavailableAssignee' : 'unassigned')}</p>

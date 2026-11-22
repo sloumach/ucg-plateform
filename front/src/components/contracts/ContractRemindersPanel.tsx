@@ -139,9 +139,11 @@ export function MyContractReminders({ active, disabled, onInvalid, onSelect }: {
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {items?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {items?.data.map((delivery) => <article key={delivery.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
-        <DeliverySummary delivery={delivery} /><Button disabled={blocked} onClick={() => onSelect(delivery.contract_id)}>{text('viewContract')}</Button>
-      </article>)}
+      <div className="ui-card-grid">
+        {items?.data.map((delivery) => <article key={delivery.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
+          <DeliverySummary delivery={delivery} /><Button disabled={blocked} onClick={() => onSelect(delivery.contract_id)}>{text('viewContract')}</Button>
+        </article>)}
+      </div>
       <Button disabled={blocked} onClick={() => setRefresh((value) => value + 1)}>{text('refresh')}</Button>
       {items && <Pagination currentPage={items.meta.current_page} totalPages={items.meta.last_page} disabled={blocked} onPageChange={setPage} />}
     </>}

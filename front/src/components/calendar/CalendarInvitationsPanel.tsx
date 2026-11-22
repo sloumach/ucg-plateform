@@ -54,7 +54,7 @@ export function CalendarInvitationsPanel({ active, root, disabled, onInvalid, ac
       </form>}
       {currentIssued && activity && <p className="text-sm text-slate-400">{text('issuedHint')}</p>}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ol className="grid min-w-0 gap-3">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
+      <ol className="ui-card-grid">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
         <h4 className="font-bold [overflow-wrap:anywhere]">{item.title}</h4>
         {activity && <p className="[overflow-wrap:anywhere]">{item.person_label ?? text('unknownPerson')}</p>}
         <p className="[overflow-wrap:anywhere]">{text('activityTime')} : {calendarDate(item.starts_at, timezone)}</p>

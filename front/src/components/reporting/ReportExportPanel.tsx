@@ -92,7 +92,7 @@ function Exports({ active, disabled, onInvalid, cards, query }: Props) {
         </form>}
         {!card && <p>{text('noReports')}</p>}
         {read.data.items.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{read.data.items.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-2 p-3">
+        <ul className="ui-card-grid">{read.data.items.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-2 p-3">
           <p>{row.label} · {row.view_label} · {text(expired.includes(row.id) ? 'state.expired' : 'state.' + row.state)}</p>
           <p>{row.period_kind === 'snapshot' ? text('snapshot') : row.from + ' → ' + row.to + ' · ' + row.timezone}</p>
           {row.row_count !== null && <p>{text('rows')} : {row.row_count}</p>}

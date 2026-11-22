@@ -60,7 +60,7 @@ function Search({ active, disabled, onInvalid }: Props) {
       {result.data && selection && <section aria-label={text('results')} className="grid min-w-0 gap-3">
         <h3 className="font-semibold">{text('type.' + result.data.type)} · {selection.term}</h3>
         {result.data.items.length === 0 && <p role="status">{text(result.data.meta.has_more ? 'emptySegment' : selection.page > 0 ? 'end' : 'empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{result.data.items.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-1 p-3"><p className="font-medium">{item.label}</p>{item.reference && <p>{text('reference')} : {item.reference}</p>}</li>)}</ul>
+        <ul className="ui-card-grid">{result.data.items.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-1 p-3"><p className="font-medium">{item.label}</p>{item.reference && <p>{text('reference')} : {item.reference}</p>}</li>)}</ul>
         {result.data.meta.has_more && <p>{text('more')}</p>}
         <div className="flex flex-wrap gap-3">
           {selection.page > 0 && <Button disabled={disabled || result.loading} onClick={() => setSelection({ ...selection, page: selection.page - 1 })}>{text('previous')}</Button>}

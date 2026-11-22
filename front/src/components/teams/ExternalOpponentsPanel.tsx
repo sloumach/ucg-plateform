@@ -73,7 +73,7 @@ export function ExternalOpponentsPanel({ active, disabled, onInvalid }: Props) {
         </WorkspaceFilters>
         {canManage && <Button variant="primary" disabled={blocked} onClick={() => { setHistory(null); setEditor('new') }}>{text('create')}</Button>}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        {list && <ul className="grid min-w-0 gap-3 sm:grid-cols-2">{list.data.map((opponent) => <li key={opponent.id} className="ui-card grid min-w-0 gap-2 p-3">
+        {list && <ul className="ui-card-grid">{list.data.map((opponent) => <li key={opponent.id} className="ui-card grid min-w-0 gap-2 p-3">
           <h3 className="font-bold [overflow-wrap:anywhere]">{opponent.name}</h3>
           <p className="[overflow-wrap:anywhere]">{text('kind.' + opponent.kind)} · {text('status.' + opponent.status)}{opponent.game_name && ' · ' + opponent.game_name}</p>
           {opponent.organization_name && <p className="[overflow-wrap:anywhere]">{text('organization_name')} : {opponent.organization_name}</p>}
@@ -174,7 +174,7 @@ function OpponentHistory({ active, opponent, disabled, onInvalid, onClose }: Pro
       <Button type="submit" disabled={blocked}>{text('capture')}</Button>
     </form>}
     {list?.data.length === 0 && <p>{text('noSnapshots')}</p>}
-    {list && <ul className="grid min-w-0 gap-3">{list.data.map((snapshot) => <li key={snapshot.id} className="ui-card grid min-w-0 gap-2 p-3">
+    {list && <ul className="ui-card-grid">{list.data.map((snapshot) => <li key={snapshot.id} className="ui-card grid min-w-0 gap-2 p-3">
       <h4 className="font-bold [overflow-wrap:anywhere]">{snapshot.context_label} · {snapshot.name}</h4>
       <p className="[overflow-wrap:anywhere]">{text('kind.' + snapshot.kind)}{snapshot.game_name && ' · ' + snapshot.game_name}</p>
       {snapshot.organization_name && <p className="[overflow-wrap:anywhere]">{snapshot.organization_name}</p>}

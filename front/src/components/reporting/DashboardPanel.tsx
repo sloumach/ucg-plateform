@@ -68,7 +68,7 @@ function Card({ active, disabled, onInvalid, root, card, query }: Props & { root
     {result.data && <><p>{text('captured')} : {date(result.data.captured_at, active.context?.timezone)}</p>
       {result.data.status === 'unavailable' ? <p>{result.data.reason}</p> : <><p className="text-xl font-bold">{text('total')} : {result.data.total}</p>
         {result.data.items.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{result.data.items.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-1 p-3">
+        <ul className="ui-card-grid">{result.data.items.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-1 p-3">
           <p className="font-medium">{row.label}</p><p>{state(row.state)}</p>{row.at && <p>{date(row.at, active.context?.timezone)}</p>}
           {row.value !== null && <p>{text('value')} : {row.value}</p>}
         </li>)}</ul>

@@ -48,7 +48,7 @@ export function PartnershipsPanel({ active, disabled, onInvalid, onCampaignChang
         {loading && <AsyncState variant="loading" title={text('loading')} />}
         {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{list?.data.map((sponsor) => <li key={sponsor.id} className="ui-card grid min-w-0 gap-2 p-3">
+        <ul className="ui-card-grid">{list?.data.map((sponsor) => <li key={sponsor.id} className="ui-card grid min-w-0 gap-2 p-3">
           <h3 className="font-bold [overflow-wrap:anywhere]">{sponsor.name}</h3>
           <p className="[overflow-wrap:anywhere]">{text('status.' + sponsor.status)}{sponsor.industry && ' · ' + sponsor.industry}</p>
           <div className="flex flex-wrap gap-3">
@@ -100,7 +100,7 @@ function RelatedPanel({ active, sponsor, kind, link, disabled, onInvalid, onLink
       {loading && <AsyncState variant="loading" title={text('loading')} />}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="grid min-w-0 gap-3">{list?.data.map((record) => <li key={record.id} className="ui-card grid min-w-0 gap-2 p-3">
+      <ul className="ui-card-grid">{list?.data.map((record) => <li key={record.id} className="ui-card grid min-w-0 gap-2 p-3">
         {'summary' in record ? <>
           <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{record.summary}</p>
           <p className="[overflow-wrap:anywhere]">{text('channel.' + record.channel)} · {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: active.context!.timezone }).format(new Date(record.occurred_at))}</p>

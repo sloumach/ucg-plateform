@@ -94,7 +94,7 @@ function Profiles({ active, disabled, onInvalid }: Props) {
         <p>{data.metric.scope.game_name} · {data.metric.code} · v{data.metric.number} · {data.metric.unit}</p>
         <p>{text('generated')} : {date(data.generated_at)} · {text('live')}</p><p>{text('window')} : {String(data.filters.from)} → {String(data.filters.to)}</p>
         <Button disabled={blocked} onClick={() => query && setQuery({ ...query, token: Date.now() })}>{text('refresh')}</Button>
-        <div className="grid min-w-0 gap-4 xl:grid-cols-2">{data.profiles.map((profile) => <article key={profile.person_id} className="ui-card grid min-w-0 content-start gap-3 p-3">
+        <div className="ui-card-grid ui-card-grid-wide">{data.profiles.map((profile) => <article key={profile.person_id} className="ui-card grid min-w-0 content-start gap-3 p-3">
           <h3 className="font-bold">{profile.person_label}</h3><p>{text('sourceCount')} : {profile.source_count}</p>
           <p>{text('observed')} : {profile.latest_observed_on ?? text('unknown')} · {text('updated')} : {date(profile.last_updated_at)}</p>
           {profile.source_count === 0 && <p className="ui-state text-sm">{text('empty')}</p>}

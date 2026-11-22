@@ -29,7 +29,7 @@ export function CompetitionDocuments({ active, root, item, disabled, onInvalid, 
     <div hidden={editor !== null} className="grid min-w-0 gap-4">
       {writable && <Button disabled={blocked} onClick={() => { setHistory(null); setEditor('new') }}>{text('createDocument')}</Button>}
       {list?.data.length === 0 && <p>{text('emptyDocuments')}</p>}
-      <ol className="grid min-w-0 gap-3">{list?.data.map((document) => <li key={document.version} className="ui-card grid min-w-0 gap-3 p-3">
+      <ol className="ui-card-grid">{list?.data.map((document) => <li key={document.version} className="ui-card grid min-w-0 gap-3 p-3">
         <DocumentContent document={document} zone={active.context!.timezone} />
         <div className="flex flex-wrap gap-3">{writable && <Button disabled={blocked} onClick={() => { setHistory(null); setEditor(document) }}>{text('editDocument')}</Button>}
           <Button disabled={blocked} onClick={() => { setEditor(null); setHistory(document) }}>{text('documentHistory')}</Button>

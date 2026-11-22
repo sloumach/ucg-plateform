@@ -45,7 +45,7 @@ export function StatisticalCalculationsPanel({ active, disabled, onInvalid, sele
       <Button disabled={blocked || list.loading} onClick={() => setRefresh((n) => n + 1)}>{text('refresh')}</Button>
       {list.loading && <p role="status">{text('loading')}</p>}{list.error && <Alert tone="error" title={list.error.message} />}
       {list.list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="grid min-w-0 gap-3">{list.list?.data.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
+      <ul className="ui-card-grid ui-card-grid-wide">{list.list?.data.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
         <p>{row.metric.code} · {row.cohort.source_label} · {text(row.status)}</p><Button disabled={blocked} onClick={() => setDetail(row.id)}>{text('view')} · {row.id.slice(-8)}</Button>
       </li>)}</ul>
       {list.list && <Pagination currentPage={list.list.meta.current_page} totalPages={list.list.meta.last_page} disabled={blocked || list.loading} onPageChange={(next) => { setPage(next); setDetail(null) }} />}

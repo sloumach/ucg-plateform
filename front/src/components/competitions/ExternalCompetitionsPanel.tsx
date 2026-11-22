@@ -55,7 +55,7 @@ export function ExternalCompetitionsPanel({ active, disabled, onInvalid }: Props
         {canWrite && <Button variant="primary" disabled={blocked} onClick={() => { clear(); setEditor('new') }}>{text('create')}</Button>}
         {loading && <p role="status">{text('loading')}</p>}{error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ol className="grid min-w-0 gap-3">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-3 p-3">
+        <ol className="ui-card-grid ui-card-grid-wide">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-3 p-3">
           <CompetitionMetadata item={item} />
           <div className="flex flex-wrap gap-3"><Button disabled={blocked} onClick={() => { clear(); setOutcome({ item, stream: 'sport' }) }}>{outcomeText('sport')}</Button>{permissions.includes('financial.read') && <Button disabled={blocked} onClick={() => { clear(); setOutcome({ item, stream: 'awards' }) }}>{outcomeText('awards')}</Button>}</div>
           {permissions.includes('sports.registrations.read') && <Button disabled={blocked} onClick={() => { clear(); setRegistration(item) }}>{registrationText('panel')}</Button>}

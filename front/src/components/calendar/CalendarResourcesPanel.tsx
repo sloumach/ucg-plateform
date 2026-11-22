@@ -24,7 +24,7 @@ export function CalendarResourcesPanel({ active, root, disabled, onInvalid }: { 
       <div hidden={editor !== null} className="grid min-w-0 gap-4">
         {canManage && <Button disabled={blocked} onClick={() => setEditor('new')}>{text('newResource')}</Button>}
         {list?.data.length === 0 && <p>{text('emptyResources')}</p>}
-        <ul className="grid min-w-0 gap-3">{list?.data.map((resource) => <li key={resource.id} className="grid min-w-0 gap-2 border-b border-slate-700 pb-3">
+        <ul className="ui-card-grid">{list?.data.map((resource) => <li key={resource.id} className="grid min-w-0 gap-2 border-b border-slate-700 pb-3">
           <p className="[overflow-wrap:anywhere]">{resource.label} · {text('kind.' + resource.kind)} · {resource.key}</p>
           {canManage && resource.status === 'active' && <div className="flex flex-wrap gap-3"><Button disabled={blocked} onClick={() => setEditor(resource)}>{text('editResource')}</Button>
             <form onSubmit={(event) => mutation.propose(event, text('archiveResource'), root + '/resources/' + resource.id, { version: resource.version, archive: true }, true)}><Button type="submit" disabled={blocked}>{text('archiveResource')}</Button></form>

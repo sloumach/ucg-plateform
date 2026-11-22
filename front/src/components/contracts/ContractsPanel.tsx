@@ -95,7 +95,7 @@ export function ContractsPanel({ active, disabled, onInvalid }: Props) {
         {manage && <Button variant="primary" disabled={blocked} onClick={() => { setCreating(true); setEditing(false); setDetail(null); setDetailId(null) }}>{text('create')}</Button>}
         {!manage && <p>{text('readOnly')}</p>}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        {list && <ul className="grid min-w-0 gap-3 sm:grid-cols-2">{list.data.map((record) => <li key={record.id} className="ui-card grid min-w-0 gap-2 p-3">
+        {list && <ul className="ui-card-grid ui-card-grid-wide">{list.data.map((record) => <li key={record.id} className="ui-card grid min-w-0 gap-2 p-3">
           <h3 className="font-bold [overflow-wrap:anywhere]">{record.title}</h3>
           <p className="[overflow-wrap:anywhere]">{record.reference} · {text('type.' + record.type)} · {text('status.' + record.status)}</p>
           <p className="[overflow-wrap:anywhere]">{text('responsible')} : {record.responsible_name}</p>

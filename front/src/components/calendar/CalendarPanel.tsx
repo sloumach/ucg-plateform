@@ -45,10 +45,12 @@ export function CalendarPanel({ active, disabled, onInvalid, limited = false }: 
     {open && <>
       {mutation.feedback}
       <div hidden={editor !== null || cancellation !== null} className="grid min-w-0 gap-4">
-        {!limited && <CalendarFeedPanel {...{ active, root, onInvalid }} disabled={blocked} />}
-        {!limited && <CalendarChangesPanel {...{ active, root, onInvalid, timezone }} disabled={blocked} />}
-        <CalendarInvitationsPanel {...{ active, root, onInvalid }} disabled={blocked} />
-        {canWrite && !limited && <CalendarResourcesPanel {...{ active, root, onInvalid }} disabled={blocked} />}
+        <div className="ui-card-grid">
+          {!limited && <CalendarFeedPanel {...{ active, root, onInvalid }} disabled={blocked} />}
+          {!limited && <CalendarChangesPanel {...{ active, root, onInvalid, timezone }} disabled={blocked} />}
+          <CalendarInvitationsPanel {...{ active, root, onInvalid }} disabled={blocked} />
+          {canWrite && !limited && <CalendarResourcesPanel {...{ active, root, onInvalid }} disabled={blocked} />}
+        </div>
         <WorkspaceFilters>
           <form aria-label={text('filter')} className="ui-filters grid min-w-0 gap-3 sm:grid-cols-2" onSubmit={(event) => {
             event.preventDefault(); const values = new FormData(event.currentTarget)
@@ -72,7 +74,7 @@ export function CalendarPanel({ active, disabled, onInvalid, limited = false }: 
         {loading && <AsyncState variant="loading" title={text('loading')} />}
         {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ol className="grid min-w-0 gap-3">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 border-s-4 border-s-cyan-700 p-4">
+        <ol className="ui-card-grid ui-card-grid-wide">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 border-s-4 border-s-cyan-700 p-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h3 className="text-lg font-bold wrap-anywhere">{item.title}</h3>
             <p className="rounded-md bg-field px-2 py-1 text-xs font-medium text-muted">{text('kind.' + item.kind)} · {text('visibility.' + item.visibility)}</p>

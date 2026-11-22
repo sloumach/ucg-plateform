@@ -34,7 +34,7 @@ export function AcademyAttendancePanel({ active, cohort, cycle, session, disable
     <div hidden={editor !== null} className="grid min-w-0 gap-4">
       {canWrite && <Button disabled={blocked} onClick={() => setEditor('new')}>{text('addAttendance')}</Button>}
       {read.result?.data.length === 0 && <p>{text('noAttendance')}</p>}
-      <ul className="grid min-w-0 gap-3">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]"><p>{item.person_label ?? text('personUnavailable')} · {text(item.status)}{item.late_minutes !== null && ' · ' + item.late_minutes + ' min'}</p>{canWrite && <Button disabled={blocked} onClick={() => setEditor(item)}>{text('correctAttendance')} {item.person_label ?? text('personUnavailable')}</Button>}</li>)}</ul>
+      <ul className="ui-card-grid">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]"><p>{item.person_label ?? text('personUnavailable')} · {text(item.status)}{item.late_minutes !== null && ' · ' + item.late_minutes + ' min'}</p>{canWrite && <Button disabled={blocked} onClick={() => setEditor(item)}>{text('correctAttendance')} {item.person_label ?? text('personUnavailable')}</Button>}</li>)}</ul>
       {read.result && <Pagination currentPage={read.result.meta.current_page} totalPages={read.result.meta.last_page} disabled={blocked} onPageChange={setPage} />}
     </div>
     {editor && canWrite && <WorkspaceEditor title={editor === 'new' ? text('addAttendance') : text('correctAttendance')}>

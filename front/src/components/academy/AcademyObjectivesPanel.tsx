@@ -30,7 +30,7 @@ export function AcademyObjectivesPanel({ active, cohort, cycle, disabled, onInva
       {read.loading && <p role="status">{text('loading')}</p>}{read.error && <><Alert tone="error" title={read.error.message} requestId={read.error.requestId} /><Button onClick={() => setRefresh((value) => value + 1)}>{text('retry')}</Button></>}
       <div hidden={editor !== null} className="grid min-w-0 gap-4">
         {manage && <Button variant="primary" disabled={blocked} onClick={() => { setEditor('new'); setDetail(null) }}>{text('create')}</Button>}{read.result?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-3 p-3 [overflow-wrap:anywhere]">
+        <ul className="ui-card-grid ui-card-grid-wide">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-3 p-3 [overflow-wrap:anywhere]">
           <h5 className="font-bold">{item.title}</h5><p>{text(item.scope)} · {text(item.status)} · {text('deadline')} : {item.due_on}</p>
           <p>{text('responsible')} : {item.responsible_label ?? text('unavailable')}{item.scope === 'individual' && ' · ' + (item.target_label ?? text('unavailable'))}</p>
           {item.description && <p className="whitespace-pre-wrap">{item.description}</p>}

@@ -71,7 +71,7 @@ export function TeamMembershipPanel({ active, team, disabled, onInvalid, onClose
       {manage && <Button disabled={blocked} onClick={() => setEditor('new')}>{text('add')}</Button>}
       {!manage && <p>{text('readOnly')}</p>}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="grid min-w-0 grid-cols-1 gap-3">{list.data.map((period) => {
+      {list && <ul className="ui-card-grid">{list.data.map((period) => {
         const future = new Date(period.starts_at).getTime() > clock
         const editable = period.status === 'active' && (!period.ends_at || new Date(period.ends_at).getTime() > clock)
         return <li key={period.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">

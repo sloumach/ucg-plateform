@@ -99,7 +99,7 @@ export function TeamsPanel({ active, disabled, onInvalid }: { active: ActiveOrga
       </WorkspaceFilters>
       <p className="text-sm text-slate-400">{text('private')}</p>
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="grid min-w-0 gap-3">{list.data.map((team) => <li key={team.id} className="ui-card grid min-w-0 gap-3 p-4">
+      {list && <ul className="ui-card-grid">{list.data.map((team) => <li key={team.id} className="ui-card grid min-w-0 gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-lg font-bold wrap-anywhere">{team.name}</h3>

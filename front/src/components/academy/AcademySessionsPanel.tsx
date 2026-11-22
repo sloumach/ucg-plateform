@@ -35,7 +35,7 @@ export function AcademySessionsPanel({ active, cohort, cycle, disabled, onInvali
       <div hidden={editor !== null} className="grid min-w-0 gap-4">
         {manage && calendar && <Button variant="primary" disabled={blocked} onClick={() => { setEditor('new'); setCancelling(null); setSelectedId(null) }}>{text('create')}</Button>}
         {read.result?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="grid min-w-0 gap-3">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-3 p-3 [overflow-wrap:anywhere]">
+        <ul className="ui-card-grid">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-3 p-3 [overflow-wrap:anywhere]">
           <h5 className="font-bold">{item.title}</h5><p>{text(item.status)} · {item.responsible_label ?? text('personUnavailable')}</p>
           {item.starts_at && <p>{text('retainedPeriod')} : {item.starts_at} – {item.ends_at}</p>}
           {item.activity && <p>{text('activity')} : {item.activity.label} · {item.activity.timezone}</p>}

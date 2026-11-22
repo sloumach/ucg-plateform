@@ -50,7 +50,7 @@ export function SponsorshipAgreementsPanel({ active, sponsor, disabled, onInvali
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="grid min-w-0 gap-3">{list?.data.map((agreement) => <li key={agreement.id} className="ui-card grid min-w-0 gap-2 p-3">
+      <ul className="ui-card-grid">{list?.data.map((agreement) => <li key={agreement.id} className="ui-card grid min-w-0 gap-2 p-3">
         <p className="font-bold [overflow-wrap:anywhere]">{agreement.reference} · {agreement.title}</p><p>{text('status.' + agreement.status)}</p>
         <p>{agreement.starts_on} → {agreement.ends_on}</p>
         <Button disabled={blocked} onClick={() => { setCreating(false); setSelected(agreement.id) }}>{text('details')}</Button>

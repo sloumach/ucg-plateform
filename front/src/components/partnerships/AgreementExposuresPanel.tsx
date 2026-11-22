@@ -29,7 +29,7 @@ export function AgreementExposuresPanel({ active, record, path, disabled, readOn
     {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
     <div hidden={editor !== null} className="grid min-w-0 gap-4">
       {writable && <Button disabled={blocked} onClick={() => setEditor('new')}>{text('newExposure')}</Button>}
-      <ul className="grid min-w-0 gap-3">{list?.data.map((exposure) => <li key={exposure.id} className="ui-card grid min-w-0 gap-2 p-3">
+      <ul className="ui-card-grid">{list?.data.map((exposure) => <li key={exposure.id} className="ui-card grid min-w-0 gap-2 p-3">
         <p className="font-bold [overflow-wrap:anywhere]">{exposure.target_label} · {text('channel.' + exposure.channel)}</p>
         {exposure.target_current === false && <Alert tone="warning" title={text('targetChanged')} />}
         {exposure.description && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{exposure.description}</p>}

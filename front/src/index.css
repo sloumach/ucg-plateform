@@ -127,6 +127,23 @@ body {
     overflow-wrap: anywhere;
   }
 
+  .ui-card-grid {
+    display: grid;
+    min-width: 0;
+    align-items: start;
+    gap: 0.75rem;
+    /* Fit the available panel width, with at most three readable columns. */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(19rem, calc((100% - 1.5rem) / 3))), 1fr));
+  }
+
+  .ui-card-grid-wide {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(27rem, calc((100% - 0.75rem) / 2))), 1fr));
+  }
+
+  .ui-card-grid > .ui-panel:has([aria-expanded='true']) {
+    grid-column: 1 / -1;
+  }
+
   .ui-filters {
     min-width: 0;
     border: 1px solid var(--color-outline);

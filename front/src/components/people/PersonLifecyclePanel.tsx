@@ -106,12 +106,14 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
           <div className="flex flex-wrap gap-3 md:col-span-2"><Button type="submit" disabled={disabled}>{lt('savePeriod')}</Button><Button disabled={disabled} onClick={() => setPeriodEditor(undefined)}>{t('tenant.cancel')}</Button></div>
         </form>}
         {data.periods.data.length === 0 && <p>{lt('periodEmpty')}</p>}
-        {data.periods.data.map((period) => <article key={period.id} className="ui-card grid min-w-0 gap-2 p-4">
-          <p className="font-semibold">{lt(period.kind)} · {period.role_key ? lt(period.role_key) : ''} · {lt(period.status)}</p>
-          <p className="break-words">{new Date(period.starts_at).toLocaleString('fr')} → {period.ends_at ? new Date(period.ends_at).toLocaleString('fr') : t('tenant.noEnd')}</p>
-          {period.effective && <p>{lt('effective')}</p>}
-          {!closed && period.status === 'active' && permissions.includes('sports.write') && <Button disabled={disabled} onClick={() => setPeriodEditor(period)}>{lt('editPeriod')} · {period.role_key ? lt(period.role_key) : lt(period.kind)}</Button>}
-        </article>)}
+        <div className="ui-card-grid">
+          {data.periods.data.map((period) => <article key={period.id} className="ui-card grid min-w-0 gap-2 p-4">
+            <p className="font-semibold">{lt(period.kind)} · {period.role_key ? lt(period.role_key) : ''} · {lt(period.status)}</p>
+            <p className="break-words">{new Date(period.starts_at).toLocaleString('fr')} → {period.ends_at ? new Date(period.ends_at).toLocaleString('fr') : t('tenant.noEnd')}</p>
+            {period.effective && <p>{lt('effective')}</p>}
+            {!closed && period.status === 'active' && permissions.includes('sports.write') && <Button disabled={disabled} onClick={() => setPeriodEditor(period)}>{lt('editPeriod')} · {period.role_key ? lt(period.role_key) : lt(period.kind)}</Button>}
+          </article>)}
+        </div>
         <Pagination currentPage={data.periods.meta.current_page} totalPages={data.periods.meta.last_page} disabled={disabled} onPageChange={setPeriodPage} />
       </section>}
       {admin && data.items && <section aria-label={lt('items')} className="grid min-w-0 gap-3">
@@ -130,12 +132,14 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
           <div className="flex flex-wrap gap-3 md:col-span-2"><Button type="submit" disabled={disabled}>{lt('saveItem')}</Button><Button disabled={disabled} onClick={() => setItemEditor(undefined)}>{t('tenant.cancel')}</Button></div>
         </form>}
         {data.items.data.length === 0 && <p>{lt('itemsEmpty')}</p>}
-        {data.items.data.map((item) => <article key={item.id} className="ui-card grid min-w-0 gap-2 p-4">
-          <p className="break-words font-semibold">{item.title} · {lt(item.kind)} · {lt(item.status)}</p><p className="whitespace-pre-wrap break-words">{item.notes}</p>
-          {item.due_at && <p>{lt('due_at')} : {new Date(item.due_at).toLocaleString('fr')}</p>}
-          {item.completed_at && <p>{lt('completed_at')} : {new Date(item.completed_at).toLocaleString('fr')}</p>}
-          {permissions.includes('administrative.write') && <Button disabled={disabled} onClick={() => setItemEditor(item)}>{lt('editItem')} · {item.title}</Button>}
-        </article>)}
+        <div className="ui-card-grid">
+          {data.items.data.map((item) => <article key={item.id} className="ui-card grid min-w-0 gap-2 p-4">
+            <p className="break-words font-semibold">{item.title} · {lt(item.kind)} · {lt(item.status)}</p><p className="whitespace-pre-wrap break-words">{item.notes}</p>
+            {item.due_at && <p>{lt('due_at')} : {new Date(item.due_at).toLocaleString('fr')}</p>}
+            {item.completed_at && <p>{lt('completed_at')} : {new Date(item.completed_at).toLocaleString('fr')}</p>}
+            {permissions.includes('administrative.write') && <Button disabled={disabled} onClick={() => setItemEditor(item)}>{lt('editItem')} · {item.title}</Button>}
+          </article>)}
+        </div>
         <Pagination currentPage={data.items.meta.current_page} totalPages={data.items.meta.last_page} disabled={disabled} onPageChange={setItemPage} />
       </section>}
       {!closed && canDepart && <form noValidate aria-label={lt('departure')} className="grid min-w-0 gap-3 rounded-xl border border-amber-400/30 p-4" onSubmit={(event) => {

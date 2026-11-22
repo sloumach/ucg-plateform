@@ -53,7 +53,7 @@ export function OrganizationGamesPanel({ active, disabled, onInvalid }: { active
       {!selected && <>
       <p className="text-sm text-slate-300">{t('games.orgHint')}</p>
       {!canManage && <p>{t('games.readOnly')}</p>}
-      {list && <ul className="grid min-w-0 gap-3">{list.data.map((entry) => <li key={entry.id} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
+      {list && <ul className="ui-card-grid">{list.data.map((entry) => <li key={entry.id} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
         <div className="min-w-0"><h3 className="font-semibold wrap-anywhere">{entry.name}</h3>
         <p className="text-sm text-muted">{!entry.available ? t('games.retired') : entry.enabled ? t('games.enabledStatus') : t('games.disabled')}</p></div>
         <Button disabled={blocked} onClick={() => setSelected(entry.id)}>{canManage ? t('games.edit') : t('games.available')}</Button>

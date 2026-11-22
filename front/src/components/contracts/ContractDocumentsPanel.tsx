@@ -79,7 +79,7 @@ export function ContractDocumentsPanel({ active, record, disabled, onInvalid, on
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {mutation.feedback}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="grid min-w-0 gap-3">{list.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
+      {list && <ul className="ui-card-grid">{list.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
         <h4 className="font-bold [overflow-wrap:anywhere]">{item.title}</h4>
         <p className="[overflow-wrap:anywhere]">{item.reference} · {text(item.kind)} · {item.versions_count} {text('versions')}</p>
         {item.original_document_id && <p className="[overflow-wrap:anywhere]">{text('origin')} : {original?.id === item.original_document_id ? original.reference : item.original_document_id}</p>}

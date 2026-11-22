@@ -413,40 +413,44 @@ export function TenantWorkspace({ userId, onContextChange }: {
               <div className="ui-panel grid content-start gap-3 p-4 sm:p-5">
                 <h3 className="text-lg font-semibold">{t('tenant.sections.chooseOrganization')}</h3>
                 {workspace.organizations.data.length === 0 && <p className="text-slate-400">{t('tenant.empty')}</p>}
-                {workspace.organizations.data.map((org) => (
-                  <div key={org.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-3">
-                    <div className="min-w-0">
-                      <p className="font-medium wrap-anywhere">{org.name}</p>
-                      <p className="mt-1 text-sm text-slate-400">{roleNames(org.roles)}</p>
+                <div className="ui-card-grid">
+                  {workspace.organizations.data.map((org) => (
+                    <div key={org.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-3">
+                      <div className="min-w-0">
+                        <p className="font-medium wrap-anywhere">{org.name}</p>
+                        <p className="mt-1 text-sm text-slate-400">{roleNames(org.roles)}</p>
+                      </div>
+                      {org.id === selected?.organization_id ? (
+                        <span className="rounded-md bg-cyan-300/10 px-2 py-1 text-xs font-medium text-cyan-100">{t('tenant.sections.current')}</span>
+                      ) : (
+                        <Button variant={!selected ? 'primary' : 'secondary'} disabled={disabled} aria-label={t('tenant.select', { name: org.name })} onClick={() => void selectOrganization(org.id)}>
+                          {t('tenant.sections.open')}
+                        </Button>
+                      )}
                     </div>
-                    {org.id === selected?.organization_id ? (
-                      <span className="rounded-md bg-cyan-300/10 px-2 py-1 text-xs font-medium text-cyan-100">{t('tenant.sections.current')}</span>
-                    ) : (
-                      <Button variant={!selected ? 'primary' : 'secondary'} disabled={disabled} aria-label={t('tenant.select', { name: org.name })} onClick={() => void selectOrganization(org.id)}>
-                        {t('tenant.sections.open')}
-                      </Button>
-                    )}
-                  </div>
-                ))}
+                  ))}
+                </div>
                 <Pagination currentPage={workspace.organizations.meta.current_page} totalPages={workspace.organizations.meta.last_page} disabled={disabled} onPageChange={(page) => changePage('organizations', page)} />
               </div>
               <div className="ui-panel grid content-start gap-3 p-4 sm:p-5">
                 <h3 className="text-lg font-semibold">{t('tenant.inbox')}</h3>
                 {workspace.inbox.data.length === 0 && <p className="text-slate-400">{t('tenant.noInvitations')}</p>}
-                {workspace.inbox.data.map((invitation) => (
-                  <div key={invitation.id} className="grid gap-3 rounded-xl border border-white/10 p-4">
-                    <p>{invitation.organization_name} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</p>
-                    <Period start={invitation.starts_at} end={invitation.ends_at} />
-                    <p className="text-sm text-slate-400">{t('tenant.expires', { date: formatDate(invitation.expires_at) })}</p>
-                    {invitation.status === 'pending' && <div className="flex gap-3">{(['accepted', 'declined'] as const).map((decision) => (
-                      <Button key={decision} disabled={disabled} onClick={() => setAction({
-                        label: t(decision === 'accepted' ? 'tenant.accept' : 'tenant.decline'), organizationName: invitation.organization_name,
-                        path: 'my-invitations/' + invitation.id, method: 'PUT', body: { decision, confirm: true },
-                        revision: workspace.active.revision ?? undefined,
-                      })}>{t(decision === 'accepted' ? 'tenant.accept' : 'tenant.decline')}</Button>
-                    ))}</div>}
-                  </div>
-                ))}
+                <div className="ui-card-grid">
+                  {workspace.inbox.data.map((invitation) => (
+                    <div key={invitation.id} className="grid gap-3 rounded-xl border border-white/10 p-4">
+                      <p>{invitation.organization_name} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</p>
+                      <Period start={invitation.starts_at} end={invitation.ends_at} />
+                      <p className="text-sm text-slate-400">{t('tenant.expires', { date: formatDate(invitation.expires_at) })}</p>
+                      {invitation.status === 'pending' && <div className="flex gap-3">{(['accepted', 'declined'] as const).map((decision) => (
+                        <Button key={decision} disabled={disabled} onClick={() => setAction({
+                          label: t(decision === 'accepted' ? 'tenant.accept' : 'tenant.decline'), organizationName: invitation.organization_name,
+                          path: 'my-invitations/' + invitation.id, method: 'PUT', body: { decision, confirm: true },
+                          revision: workspace.active.revision ?? undefined,
+                        })}>{t(decision === 'accepted' ? 'tenant.accept' : 'tenant.decline')}</Button>
+                      ))}</div>}
+                    </div>
+                  ))}
+                </div>
                 <Pagination currentPage={workspace.inbox.meta.current_page} totalPages={workspace.inbox.meta.last_page} disabled={disabled} onPageChange={(page) => changePage('inbox', page)} />
                 {selected && ownMembership && <Button className="justify-self-start" disabled={disabled} onClick={() => setAction({
                   label: t('tenant.leave'), organizationName: selected.name, path: 'my-memberships/' + ownMembership, method: 'DELETE', body: { confirm: true }, context: workspace.active,
@@ -473,15 +477,17 @@ export function TenantWorkspace({ userId, onContextChange }: {
               {tool.id === 'membres' && workspace.memberships && <div className="grid gap-3">
                 {!accessEditor && <h3 className="text-xl font-bold">{t('tenant.members')}</h3>}
                 {!accessEditor && workspace.memberships.data.length === 0 && <p className="ui-state">{t('tenant.noMembers')}</p>}
-                {workspace.memberships.data.map((member) => accessEditor === member.id ? (
-                  <MembershipEditor key={member.id} titleRef={accessEditorTitle} membership={member} active={workspace.active} disabled={disabled} errors={errorTarget?.endsWith('/memberships/' + member.id) ? error?.fieldErrors ?? {} : {}} onAction={setAction} onCancel={closeAccessEditor} />
-                ) : !accessEditor && <article key={member.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
-                  <div className="grid min-w-0 gap-1">
-                    <p className="font-semibold">{t('tenant.account', { id: member.user_id })} · {roleNames(member.roles)} · {t(`tenant.status.${member.status}`)}</p>
-                    <Period start={member.starts_at} end={member.ends_at} />
-                  </div>
-                  {(selected.is_owner || !member.roles.includes('administrator')) && <Button disabled={disabled} aria-label={t('tenant.editMembershipFor', { id: member.user_id })} onClick={() => setAccessEditor(member.id)}>{t('tenant.editMembership')}</Button>}
-                </article>)}
+                <div className={accessEditor ? undefined : 'ui-card-grid'}>
+                  {workspace.memberships.data.map((member) => accessEditor === member.id ? (
+                    <MembershipEditor key={member.id} titleRef={accessEditorTitle} membership={member} active={workspace.active} disabled={disabled} errors={errorTarget?.endsWith('/memberships/' + member.id) ? error?.fieldErrors ?? {} : {}} onAction={setAction} onCancel={closeAccessEditor} />
+                  ) : !accessEditor && <article key={member.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div className="grid min-w-0 gap-1">
+                      <p className="font-semibold">{t('tenant.account', { id: member.user_id })} · {roleNames(member.roles)} · {t(`tenant.status.${member.status}`)}</p>
+                      <Period start={member.starts_at} end={member.ends_at} />
+                    </div>
+                    {(selected.is_owner || !member.roles.includes('administrator')) && <Button disabled={disabled} aria-label={t('tenant.editMembershipFor', { id: member.user_id })} onClick={() => setAccessEditor(member.id)}>{t('tenant.editMembership')}</Button>}
+                  </article>)}
+                </div>
                 {!accessEditor && <Pagination currentPage={workspace.memberships.meta.current_page} totalPages={workspace.memberships.meta.last_page} disabled={disabled} onPageChange={(page) => changePage('memberships', page)} />}
               </div>}
               {tool.id === 'invitations' && workspace.invitations && !accessEditor && <div className="grid gap-3">
@@ -490,17 +496,19 @@ export function TenantWorkspace({ userId, onContextChange }: {
                   <Button variant="primary" disabled={disabled} onClick={() => setAccessEditor('invite')}>{t('tenant.invite')}</Button>
                 </div>
                 {workspace.invitations.data.length === 0 && <p className="ui-state">{t('tenant.noInvitations')}</p>}
-                {workspace.invitations.data.map((invitation) => (
-                  <div key={invitation.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
-                    <p className="min-w-0 break-all">{invitation.email} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</p>
-                    {invitation.status === 'pending' && (selected.is_owner || !invitation.roles.includes('administrator')) && (
-                      <Button disabled={disabled} onClick={() => setAction({
-                        label: t('tenant.revoke'), organizationName: selected.name, path: 'tenants/' + selected.organization_id + '/invitations/' + invitation.id,
-                        method: 'DELETE', context: workspace.active,
-                      })}>{t('tenant.revoke')}</Button>
-                    )}
-                  </div>
-                ))}
+                <div className="ui-card-grid">
+                  {workspace.invitations.data.map((invitation) => (
+                    <div key={invitation.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
+                      <p className="min-w-0 break-all">{invitation.email} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</p>
+                      {invitation.status === 'pending' && (selected.is_owner || !invitation.roles.includes('administrator')) && (
+                        <Button disabled={disabled} onClick={() => setAction({
+                          label: t('tenant.revoke'), organizationName: selected.name, path: 'tenants/' + selected.organization_id + '/invitations/' + invitation.id,
+                          method: 'DELETE', context: workspace.active,
+                        })}>{t('tenant.revoke')}</Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
                 <Pagination currentPage={workspace.invitations.meta.current_page} totalPages={workspace.invitations.meta.last_page} disabled={disabled} onPageChange={(page) => changePage('invitations', page)} />
               </div>}
             </>

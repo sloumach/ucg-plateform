@@ -36,7 +36,7 @@ export function SponsorshipDeliverablesPanel({ active, agreement, campaign, path
     {list?.data.length === 0 && <p>{text('noDeliverables')}</p>}
     <div hidden={editor !== null} className="grid min-w-0 gap-4">
       {editable && <Button disabled={blocked} onClick={() => { setEditor('new'); setDelivery(null); setReviewing(null) }}>{text('newDeliverable')}</Button>}
-      <ul className="grid min-w-0 gap-3">{list?.data.map((record) => {
+      <ul className="ui-card-grid ui-card-grid-wide">{list?.data.map((record) => {
         const own = [record.prepared_by, record.responsible_user_id, record.delivered_by].includes(active.context!.actor_user_id)
         const transition = (event: React.FormEvent<HTMLFormElement>, target: string) => mutation.propose(event, text(target === 'promised' ? 'reopen' : target === 'cancelled' ? 'cancelDeliverable' : 'validate'), path + '/' + record.id + '/transitions', {
           ...versions(record), target_status: target, ...(target === 'validated' ? { confirm_evidence: new FormData(event.currentTarget).has('confirm_evidence') } : {}),

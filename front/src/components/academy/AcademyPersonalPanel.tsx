@@ -19,7 +19,7 @@ export function AcademyPersonalPanel({ active, disabled, onInvalid }: Props) {
     <Button disabled={disabled} aria-expanded={open} onClick={() => { setOpen((value) => !value); setSelectedId(null) }}>{open ? text('closePersonal') : text('personal')}</Button>
     {open && <><p>{text('personalHint')}</p>{read.loading && <p role="status">{text('loading')}</p>}{read.error && <><Alert tone="error" title={read.error.message} requestId={read.error.requestId} /><Button onClick={() => setRefresh((value) => value + 1)}>{text('retry')}</Button></>}
       {read.result?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="grid min-w-0 gap-3">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
+      <ul className="ui-card-grid">{read.result?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
         <h4 className="font-bold">{item.title}</h4><p>{text(item.scope)} · {text(item.status)} · {text('deadline')} : {item.due_on}</p>{item.description && <p className="whitespace-pre-wrap">{item.description}</p>}
         <Button disabled={disabled || read.loading} onClick={() => setSelectedId(item.id)}>{text('feedback')} {item.title}</Button>
       </li>)}</ul>

@@ -38,7 +38,7 @@ export function AcademyPanel(props: Props) {
       <div hidden={editor !== null} className="grid min-w-0 gap-4">
         {manage && !props.limited && <Button disabled={blocked} onClick={() => { setEditor('new'); setSelected(null) }}>{t('academy.createCohort')}</Button>}
         {read.result?.data.length === 0 && <p>{t('academy.empty')}</p>}
-        <ul className="grid min-w-0 gap-3 sm:grid-cols-2">{read.result?.data.map((cohort) => <li key={cohort.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
+        <ul className="ui-card-grid">{read.result?.data.map((cohort) => <li key={cohort.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
           <h3 className="font-bold">{cohort.name}</h3><p>{t(cohort.status === 'active' ? 'academy.active' : 'academy.archived')}</p>
           <Button disabled={blocked} onClick={() => { setSelected(cohort); setEditor(null) }}>{t('academy.details')} {cohort.name}</Button>
           {manage && cohort.status === 'active' && <>

@@ -34,7 +34,7 @@ export function SponsorshipCampaignsPanel({ active, agreement, path, disabled, r
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
       <div hidden={creating} className="grid min-w-0 gap-4">
         {writable && <Button disabled={blocked} onClick={() => { setCreating(true); setSelected(null) }}>{text('new')}</Button>}
-        <ul className="grid min-w-0 gap-3">{list?.data.map((campaign) => <li key={campaign.id} className="ui-card grid min-w-0 gap-2 p-3">
+        <ul className="ui-card-grid">{list?.data.map((campaign) => <li key={campaign.id} className="ui-card grid min-w-0 gap-2 p-3">
           <p className="font-bold [overflow-wrap:anywhere]">{campaign.title} · {text('campaign.' + campaign.status)}</p>
           <p>{campaign.starts_on} → {campaign.ends_on}</p>
           <Button disabled={blocked} onClick={() => { setCreating(false); setSelected(campaign.id) }}>{text('details')}</Button>

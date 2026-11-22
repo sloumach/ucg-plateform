@@ -242,15 +242,17 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
       {editing === undefined && data.roles && <>
         <h4 className="font-semibold">{t('roles.catalogue')}</h4>
         {data.roles.data.length === 0 && <p>{t('roles.noRoles')}</p>}
-        {data.roles.data.map((role) => <div key={role.id} className="ui-card grid gap-2 p-4">
-          <p className="font-semibold">{role.name} · {t(role.active ? 'roles.active' : 'roles.inactive')}</p>
-          <details className="text-sm text-muted">
-            <summary className="w-fit cursor-pointer py-1 font-medium text-cyan-100">{t('roles.permissionDetails', { count: role.permissions.length })}</summary>
-            <p className="mt-1">{role.permissions.map(permissionName).join(', ')}</p>
-          </details>
-          {role.privileged && <p className="text-sm text-amber-200">{t('roles.mfaRequired')}</p>}
-          {data.catalogue?.can_manage && <Button disabled={disabled} onClick={() => setEditing(role)}>{t('roles.edit', { name: role.name })}</Button>}
-        </div>)}
+        <div className="ui-card-grid">
+          {data.roles.data.map((role) => <div key={role.id} className="ui-card grid gap-2 p-4">
+            <p className="font-semibold">{role.name} · {t(role.active ? 'roles.active' : 'roles.inactive')}</p>
+            <details className="text-sm text-muted">
+              <summary className="w-fit cursor-pointer py-1 font-medium text-cyan-100">{t('roles.permissionDetails', { count: role.permissions.length })}</summary>
+              <p className="mt-1">{role.permissions.map(permissionName).join(', ')}</p>
+            </details>
+            {role.privileged && <p className="text-sm text-amber-200">{t('roles.mfaRequired')}</p>}
+            {data.catalogue?.can_manage && <Button disabled={disabled} onClick={() => setEditing(role)}>{t('roles.edit', { name: role.name })}</Button>}
+          </div>)}
+        </div>
         <Pagination currentPage={data.roles.meta.current_page} totalPages={data.roles.meta.last_page} disabled={disabled} onPageChange={(page) => { setEditing(undefined); setRolePage(page) }} />
       </>}
     </>}
@@ -316,7 +318,7 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
       </form>}
       {!assignmentEditor && <>
         {assignments.data.length === 0 && <p className="ui-state">{t('roles.noAssignments')}</p>}
-        {assignments.data.length > 0 && <ul className="grid min-w-0 gap-2">
+        {assignments.data.length > 0 && <ul className="ui-card-grid">
           {assignments.data.map((assignment) => <li key={assignment.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="grid min-w-0 gap-1">
               <p className="font-semibold">{assignment.role_name} · {t('tenant.account', { id: assignment.user_id })} · {t('tenant.status.' + assignment.status as Parameters<typeof t>[0])}</p>

@@ -64,7 +64,7 @@ export function MatchesPanel({ active, disabled, onInvalid }: Props) {
         {loading && <p role="status">{text('loading')}</p>}
         {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ol className="grid min-w-0 gap-3">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
+        <ol className="ui-card-grid ui-card-grid-wide">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h3 className="text-lg font-bold wrap-anywhere">{item.title}</h3>
             <p className="rounded-md bg-field px-2 py-1 text-xs font-medium text-muted">{text('status.' + item.status)} · {text('visibility.' + item.visibility)}</p>

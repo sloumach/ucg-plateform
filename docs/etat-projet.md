@@ -6,6 +6,16 @@
 ## Point de reprise
 
 - Dernière mise à jour : **21 novembre 2026**.
+- **Grilles de cartes — 21/11.** Listes de rôles, affectations, membres, équipes,
+  jeux et autres cartes métier harmonisées selon la largeur réelle du panneau :
+  jusqu’à trois colonnes pour les cartes compactes, deux pour les cartes denses,
+  une sur mobile. Les petits panneaux du calendrier sont regroupés ; leur
+  ouverture reprend toute la largeur. Éditeurs et pagination restent hors des
+  listes. Validation : 560 tests frontend, puis 40 tests ciblés après le dernier
+  ajustement ; lint et build validés. Chrome : 28 contrôles sur rôles, membres,
+  équipes et calendrier entre 320 et 1920 px, sans débordement ; ouverture des
+  ressources en pleine largeur vérifiée. API simulées, aucune écriture métier.
+  Captures locales dans `front/reports/card-grids` (ignoré par Git).
 - **Préparation locale des comptes UCG — 21/11.** Les six comptes métier déjà
   présents hors coach/manager et six nouveaux joueurs ont rejoint Ultra Cyber Game
   par douze invitations acceptées. Six rôles ont été créés selon le PDF d’exemple

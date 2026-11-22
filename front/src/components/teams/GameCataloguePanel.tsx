@@ -102,7 +102,7 @@ export function GameCataloguePanel() {
       {list && <div hidden={editor !== null} className="grid min-w-0 gap-3">
         {!list.meta.can_manage && <p>{t('games.readOnly')}</p>}
         {list.meta.can_manage && <Button variant="primary" className="justify-self-start" disabled={blocked} onClick={() => { setError(null); setEditor('new') }}>{t('games.create')}</Button>}
-        <ul className="grid min-w-0 gap-3">{list.data.map((entry) => <li key={entry.id} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
+        <ul className="ui-card-grid">{list.data.map((entry) => <li key={entry.id} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-0"><h3 className="font-semibold wrap-anywhere">{entry.name}</h3>
             <p className="text-sm text-muted wrap-anywhere">{entry.key} · {entry.active ? t('games.available') : t('games.retired')}</p>
           </div>

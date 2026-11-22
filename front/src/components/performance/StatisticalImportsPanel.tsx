@@ -42,7 +42,7 @@ export function StatisticalImportsPanel({ active, disabled, onInvalid }: Props) 
       <Button disabled={blocked || loading} onClick={() => setRefresh((n) => n + 1)}>{text('refresh')}</Button>
       {loading && <p role="status">{text('loading')}</p>}{error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="grid min-w-0 gap-3">{list?.data.map((run) => <li key={run.id} className="ui-card grid min-w-0 gap-2 p-3">
+      <ul className="ui-card-grid">{list?.data.map((run) => <li key={run.id} className="ui-card grid min-w-0 gap-2 p-3">
         <p>{text(run.status)}</p><p className="[overflow-wrap:anywhere]">{run.created_at} · {text('valid')} : {run.valid_count} · {text('invalid')} : {run.invalid_count}</p>
         <Button disabled={blocked} onClick={() => { setSelected(run.id); setRowPage(1) }}>{text('view')} · {run.id.slice(-8)}</Button>
       </li>)}</ul>

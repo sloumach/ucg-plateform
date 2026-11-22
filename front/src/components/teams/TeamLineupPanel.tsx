@@ -67,7 +67,7 @@ export function TeamLineupPanel({ active, team, disabled, onInvalid, onClose }: 
       {rulesOpen && <TeamEligibilityRulesPanel active={active} team={team} disabled={blocked} onInvalid={onInvalid} onClose={() => setRulesOpen(false)} />}
       {!manage && <p>{text('readOnly')}</p>}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="grid min-w-0 grid-cols-1 gap-3">{list.data.map((lineup) => <li key={lineup.id} className="ui-card grid min-w-0 grid-cols-1 gap-3 p-3">
+      {list && <ul className="ui-card-grid">{list.data.map((lineup) => <li key={lineup.id} className="ui-card grid min-w-0 grid-cols-1 gap-3 p-3">
         <h4 className="font-bold [overflow-wrap:anywhere]">{lineup.label}</h4>
         <p>{text('purpose.' + lineup.purpose)} · {text('status.' + lineup.status)} · {new Date(lineup.effective_at).toLocaleString('fr')}</p>
         <p className="[overflow-wrap:anywhere]">{lineup.team_name} · {lineup.game_name} · {lineup.season}</p>

@@ -49,7 +49,7 @@ export function CommunicationInbox({ active, root, onInvalid, disabled, refresh,
     <FormField name="unread" label={text('unreadOnly')} type="checkbox" checked={unread} disabled={disabled} onChange={(event) => { setUnread(event.target.checked); setPage(1); setSelected(null) }} />
     <CommunicationLoadState {...{ loading, error }} />
     {list?.data.length === 0 && <p>{text('inboxEmpty')}</p>}
-    <ul className="grid min-w-0 gap-3">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
+    <ul className="ui-card-grid">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
       <p className="font-bold [overflow-wrap:anywhere]">{item.title}</p>
       <p>{text('notification.' + item.kind)} · {date(item.created_at, active.context!.timezone)} · {text(item.read ? 'alreadyRead' : 'unread')}</p>
       <Button disabled={disabled} onClick={() => setSelected(item.announcement_id)}>{text('openAnnouncement')}</Button>

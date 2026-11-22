@@ -29,7 +29,7 @@ export function ScopedTeamsPanel({ active, disabled, onInvalid }: { active: Acti
         </article>
       </WorkspaceEditor> : <>
         {list?.data.length === 0 && <p className="ui-state">{t('roles.noTeams')}</p>}
-        <ul className="grid min-w-0 gap-2">{list?.data.map((entry) => <li key={entry.id} className="ui-card p-3"><Button disabled={disabled || loading} onClick={() => setSelected(entry.id)}>{entry.label}</Button></li>)}</ul>
+        <ul className="ui-card-grid">{list?.data.map((entry) => <li key={entry.id} className="ui-card p-3"><Button disabled={disabled || loading} onClick={() => setSelected(entry.id)}>{entry.label}</Button></li>)}</ul>
         {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={disabled || loading} onPageChange={(next) => { setPage(next); setSelected(null) }} />}
       </>}
     </>}
