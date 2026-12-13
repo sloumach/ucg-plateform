@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 export const requiredWorkflows = ['backend-quality.yml', 'frontend-quality.yml', 'dependency-security.yml']
 const positive = (value) => Number.isSafeInteger(value) && value > 0
@@ -10,7 +11,7 @@ function validateScope(repository, revision, branch) {
     || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/.test(branch)) throw new Error('Invalid CI source scope.')
 }
 
-export function selectQualityEvidence(repository, revision, branch, workflows) {
+export function selectQualityEvidence(repository, revision, branch, workflows, { allowPending = false } = {}) {
   validateScope(repository, revision, branch)
   const runs = requiredWorkflows.map((workflow) => {
     if (!Array.isArray(workflows[workflow])) throw new Error('Required quality workflow is missing.')
@@ -19,11 +20,15 @@ export function selectQualityEvidence(repository, revision, branch, workflows) {
     if (matching.some((run) => !positive(run.id) || !positive(run.run_number) || !positive(run.run_attempt))) throw new Error('Malformed quality workflow run.')
     matching.sort((a, b) => b.run_number - a.run_number || b.run_attempt - a.run_attempt)
     const latest = matching[0]
+    if (allowPending && (!latest || ['requested', 'waiting', 'pending', 'queued', 'in_progress'].includes(latest.status))) {
+      return null
+    }
     if (!latest || latest.status !== 'completed' || latest.conclusion !== 'success') {
       throw new Error('Latest backend, frontend and dependency security push workflows must succeed on this exact commit and branch.')
     }
     return { workflow, id: latest.id, attempt: latest.run_attempt }
   })
+  if (runs.includes(null)) return null
   return validateQualityEvidence({ schemaVersion: 1, repository, sourceRevision: revision, branch, runs }, revision)
 }
 
@@ -44,12 +49,7 @@ export function validateQualityEvidence(evidence, revision) {
   return { schemaVersion: 1, repository: evidence.repository, sourceRevision: revision, branch: evidence.branch, runs }
 }
 
-async function collect() {
-  if (process.argv.length !== 2 || process.env.GITHUB_ACTIONS !== 'true' || !process.env.GITHUB_TOKEN) throw new Error('Use this collector only inside the release workflow.')
-  const repository = process.env.GITHUB_REPOSITORY
-  const revision = process.env.GITHUB_SHA
-  const branch = process.env.GITHUB_REF_NAME
-  validateScope(repository, revision, branch)
+async function fetchWorkflows(repository, revision, branch) {
   const workflows = {}
   for (const workflow of requiredWorkflows) {
     const url = new URL(`https://api.github.com/repos/${repository}/actions/workflows/${workflow}/runs`)
@@ -62,7 +62,27 @@ async function collect() {
     if (body.length > 4 * 1024 * 1024) throw new Error('CI evidence response exceeds its limit.')
     workflows[workflow] = JSON.parse(body).workflow_runs
   }
-  const evidence = selectQualityEvidence(repository, revision, branch, workflows)
+  return workflows
+}
+
+async function collect() {
+  if (process.argv.length !== 2 || process.env.GITHUB_ACTIONS !== 'true' || !process.env.GITHUB_TOKEN) throw new Error('Use this collector only inside the release workflow.')
+  const repository = process.env.GITHUB_REPOSITORY
+  const revision = process.env.GITHUB_SHA
+  const branch = process.env.GITHUB_REF_NAME
+  validateScope(repository, revision, branch)
+  // A staging push starts the quality jobs concurrently. Manual releases still fail fast.
+  const allowPending = process.env.GITHUB_EVENT_NAME === 'push' && branch === 'staging'
+  const deadline = Date.now() + 35 * 60_000
+  let evidence
+  do {
+    const workflows = await fetchWorkflows(repository, revision, branch)
+    evidence = selectQualityEvidence(repository, revision, branch, workflows, { allowPending })
+    if (evidence) break
+    if (Date.now() >= deadline) throw new Error('Required workflows timed out.')
+    console.log('Waiting for all three checks on this staging commit.')
+    await sleep(30_000)
+  } while (!evidence)
   mkdirSync('front/reports', { recursive: true })
   writeFileSync('front/reports/release-ci.json', JSON.stringify(evidence, null, 2), { flag: 'wx', mode: 0o600 })
   console.log('Backend, frontend and dependency security runs verified for the exact candidate commit.')

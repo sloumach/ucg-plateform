@@ -229,6 +229,20 @@ test('public configuration is isolated, remote profiles require complete setting
   assert.equal(publicBuildEnvironment('staging', remote).VITE_DEPLOYMENT_ENV, 'staging')
 })
 
+test('staging passes its explicit shared origin to Vite without relaxing production or exposing secrets', () => {
+  const origin = 'https://dev.example.org'
+  const remote = { VITE_API_BASE_URL: origin + '/api/v1', VITE_REVERB_HOST: 'dev.example.org',
+    VITE_REVERB_APP_KEY: 'public-key', VITE_REVERB_PORT: '443', VITE_REVERB_SCHEME: 'https' }
+  const configured = { ...remote, UCG_STAGING_ORIGIN: origin, UCG_REVERB_SECRET: 'private' }
+  assert.deepEqual(publicBuildEnvironment('staging', configured), {
+    ...remote, VITE_DEPLOYMENT_ENV: 'staging', UCG_STAGING_ORIGIN: origin,
+  })
+  assert.throws(() => publicBuildEnvironment('staging', remote))
+  assert.throws(() => publicBuildEnvironment('staging', { ...configured, VITE_REVERB_HOST: 'other.example.org' }))
+  assert.throws(() => publicBuildEnvironment('staging', { ...configured, UCG_STAGING_ORIGIN: 'https://other.example.org' }))
+  assert.throws(() => publicBuildEnvironment('production', configured))
+})
+
 const revision = 'a'.repeat(40)
 const successful = (id = 10) => ({ id, run_number: 1, run_attempt: 1, head_sha: revision, head_branch: 'staging', event: 'push',
   head_repository: { full_name: 'fixture/project' }, status: 'completed', conclusion: 'success' })
@@ -248,6 +262,18 @@ test('quality gate requires exact source, branch and repository for all three su
     }
   }
   assert.throws(() => selectQualityEvidence('fixture/project', revision, 'staging', {}))
+})
+
+test('staging waits for missing or pending checks but aborts on a completed failure even while others are pending', () => {
+  const runs = quality()
+  const select = () => selectQualityEvidence('fixture/project', revision, 'staging', runs, { allowPending: true })
+  assert.equal(select().runs.length, 3)
+  runs[requiredWorkflows[0]] = []
+  assert.equal(select(), null)
+  runs[requiredWorkflows[0]] = [successful(), { ...successful(21), run_number: 2, status: 'queued', conclusion: null }]
+  assert.equal(select(), null)
+  runs[requiredWorkflows[1]][0].conclusion = 'failure'
+  assert.throws(select)
 })
 
 test('quality gate never substitutes an older green run for a newer failed, pending or failed-retry run', () => {

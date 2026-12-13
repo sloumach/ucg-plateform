@@ -5,6 +5,26 @@ Thumbs.db
 .vscode/
 
 # Local environment and build artifacts
+/tmp/
+.env
+.env.*
+!.env.example
+!.env.staging.example
+!.env.production.example
+runtime.conf
+realtime.conf
+rclone*.conf
+rclone*.conf.old
+restic-password
+client_secret*.json
+*.cms
+*.dump
+*.key
+*.pem
+*.p12
+*.pfx
+id_ed25519
+id_rsa
 *.log
 back/.env
 back/vendor/

@@ -96,10 +96,12 @@ export function publicBuildEnvironment(profile, source = process.env) {
   if (!['local', 'staging', 'production'].includes(profile)) throw new Error('Unknown release profile.')
   // Refuse unknown public keys before discarding inherited settings. Never echo their values.
   const publicValues = Object.fromEntries(Object.entries(source).filter(([key]) => key.startsWith('VITE_')))
-  validateBuildEnvironment({ ...publicValues, VITE_DEPLOYMENT_ENV: profile })
+  // Only staging can explicitly opt into the single-origin aaPanel proxy.
+  const origin = source.UCG_STAGING_ORIGIN || undefined
+  validateBuildEnvironment({ ...publicValues, VITE_DEPLOYMENT_ENV: profile }, origin)
   if (profile === 'local') return { VITE_DEPLOYMENT_ENV: 'local', VITE_API_BASE_URL: 'http://127.0.0.1:8000/api/v1',
     VITE_REVERB_APP_KEY: 'local-candidate-only', VITE_REVERB_HOST: '127.0.0.1', VITE_REVERB_PORT: '8080', VITE_REVERB_SCHEME: 'http' }
-  return { ...publicValues, VITE_DEPLOYMENT_ENV: profile }
+  return { ...publicValues, VITE_DEPLOYMENT_ENV: profile, ...(origin ? { UCG_STAGING_ORIGIN: origin } : {}) }
 }
 
 export function buildFrontend(root, work, environment) {

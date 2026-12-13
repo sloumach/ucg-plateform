@@ -1,0 +1,19 @@
+# Only used with an isolated CI project name and throwaway credentials.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${UCG_PG_ADMIN:?missing test password}
+      UCG_DB_PASSWORD: ${UCG_DB_PASSWORD:?missing test password}
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01-ucg.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "PGPASSWORD=$$UCG_DB_PASSWORD psql -h 127.0.0.1 -U ucg -d ucg_platform -Atqc 'SELECT 1'"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+volumes:
+  storage:
+    external: false

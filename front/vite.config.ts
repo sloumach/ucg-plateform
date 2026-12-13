@@ -7,7 +7,7 @@ import { validateBuildEnvironment } from './buildEnvironment.ts'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const environmentDirectory = process.env.UCG_BROWSER_ROOT || process.cwd()
-  validateBuildEnvironment(loadEnv(mode, environmentDirectory, 'VITE_'))
+  validateBuildEnvironment(loadEnv(mode, environmentDirectory, 'VITE_'), process.env.UCG_STAGING_ORIGIN)
 
   return {
     envDir: environmentDirectory,

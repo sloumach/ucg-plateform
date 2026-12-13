@@ -1,0 +1,89 @@
+# Update only the application. PostgreSQL keeps its existing container and volume.
+name: ucg-vps-dev
+x-php: &php
+  image: ucg-vps-dev-php:${UCG_RELEASE_SHA:?missing commit}
+  restart: unless-stopped
+  volumes:
+    - storage:/app/storage
+  healthcheck:
+    test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000) ? 0 : 1);"]
+    interval: 5s
+    timeout: 4s
+    retries: 10
+  environment:
+    APP_NAME: UCG
+    APP_ENV: staging
+    APP_DEBUG: "false"
+    APP_KEY: ${UCG_APP_KEY:?missing application key}
+    APP_URL: https://ucgorg.abdessalem.tn
+    FRONTEND_URL: https://ucgorg.abdessalem.tn
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: warning
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_DATABASE: ucg_platform
+    DB_USERNAME: ucg
+    DB_PASSWORD: ${UCG_DB_PASSWORD:?missing database password}
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: "true"
+    SESSION_ENCRYPT: "true"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    TENANCY_CACHE_STORE: database
+    TENANCY_SCHEDULE_CONNECTION: database
+    MAIL_MAILER: array
+    FILESYSTEM_DISK: local
+    ARTIFACTS_DISK: local
+    SANCTUM_STATEFUL_DOMAINS: ucgorg.abdessalem.tn
+    BROADCAST_CONNECTION: reverb
+    REVERB_APP_ID: ucg-vps-dev
+    REVERB_APP_KEY: ucgorg-vps-dev
+    REVERB_APP_SECRET: ${UCG_REVERB_SECRET:?missing realtime secret}
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
+    REVERB_SCHEME: http
+    REVERB_ALLOWED_ORIGINS: ucgorg.abdessalem.tn
+    REVERB_SCALING_ENABLED: "false"
+
+services:
+  app:
+    <<: *php
+  worker:
+    <<: *php
+    init: true
+    command: ["php", "artisan", "queue:work", "database", "--queue=critical,default,notifications,broadcasts,reports", "--sleep=1", "--tries=3", "--timeout=300"]
+    stop_grace_period: 310s
+    healthcheck:
+      test: ["NONE"]
+  scheduler:
+    <<: *php
+    init: true
+    command: ["php", "artisan", "schedule:work", "--no-interaction"]
+    healthcheck:
+      test: ["NONE"]
+  reverb:
+    <<: *php
+    init: true
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 8080) ? 0 : 1);"]
+  web:
+    image: ucg-vps-dev-web:${UCG_RELEASE_SHA:?missing commit}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${UCG_WEB_PORT:-18081}:8080"
+    depends_on:
+      app:
+        condition: service_healthy
+      reverb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/v1/system/status | grep -q operational && test -r /srv/public/index.html"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+volumes:
+  storage:
+    external: true
+    name: ${COMPOSE_PROJECT_NAME}_storage

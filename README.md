@@ -7193,18 +7193,34 @@ exige le canal de récupération et les références CI approuvés ; les référ
 stockées dans un paquet local restent déclaratives. Aucun paquet ne devient un
 accord de production par cette seule vérification.
 
-### Préparation manuelle dans GitHub Actions
+### Préparation sur GitHub Actions
 
-Le workflow `Release candidate` est déclenché exclusivement par `workflow_dispatch`.
+Chaque push sur `staging` déclenche `Release candidate` sur le commit reçu.
+Le workflow attend jusqu’à 35 minutes les trois contrôles de qualité puis
+prépare le profil DEV pour le domaine commun `https://ucgorg.abdessalem.tn`.
+Le chemin de l’API est `/api/v1` et la clé publique Reverb est `ucgorg-vps-dev`.
+Un nouveau push sur cette branche annule la préparation automatique précédente.
+
+Le script `deploy/vps-dev/smoke.sh` vérifie le manifeste du candidat, construit
+les images PHP et Nginx et crée un projet Docker temporaire nommé `ucg-ci-…`.
+Il applique les migrations à un PostgreSQL 17 jetable, teste le frontend, l’API,
+les cookies et les services de fond puis retire la pile de test. Les identifiants
+de test sont générés pour chaque exécution. La publication de l’artefact dépend
+de la réussite du test. Le workflow ne se connecte pas au VPS.
+Le fichier `compose.ci.yaml` est réservé à ce test. Le fichier `compose.yaml`
+seul décrit les services applicatifs du VPS et réutilise le volume externe
+`ucg-vps-dev_storage`. La base existante reste gérée séparément.
+
+Le déclenchement manuel par `workflow_dispatch` reste disponible.
 Il doit être présent sur la branche par défaut pour apparaître comme workflow
 exécutable manuellement ; sélectionner ensuite la branche souhaitée selon la
 [procédure GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow).
 Ce dossier ne pousse, fusionne ou déclenche aucun workflow à la place de l’utilisateur.
 
 Avant construction, le collecteur interroge les workflows fixes `backend-quality.yml`
-et `frontend-quality.yml` par l’API GitHub en lecture seule, avec commit, branche et
-événement `push`. Les deux exécutions pertinentes les plus récentes doivent être
-terminées avec succès sur le même commit, la même branche et le même dépôt.
+ainsi que `frontend-quality.yml` et `dependency-security.yml` par l’API GitHub en lecture seule, avec commit, branche et
+événement `push`. Pour chaque workflow, la dernière exécution pertinente doit être
+terminée avec succès sur le même commit, la même branche et le même dépôt.
 Un résultat en attente, échoué, annulé, ignoré, mal formé ou manquant bloque la
 préparation ; un ancien succès ne remplace pas un résultat plus récent. Si les
 CIs ne sont pas encore terminées, attendre leur résultat avant de relancer manuellement.
@@ -7219,12 +7235,16 @@ est inclus explicitement par la prise en compte des fichiers cachés ; les autre
 fichiers cachés sont déjà refusés par le constructeur. Aucun ancien dossier voisin
 ou essai partiel n’est sélectionné par un glob d’upload.
 
-Pour un profil distant, configurer les variables **publiques** du dépôt :
+Pour un déclenchement manuel avec un profil distant, configurer les variables **publiques** du dépôt :
 
 | Profil | Variables requises |
 | --- | --- |
 | staging | `RELEASE_STAGING_API_URL`, `RELEASE_STAGING_REVERB_HOST`, `RELEASE_STAGING_REVERB_PUBLIC_KEY` |
 | production | `RELEASE_PRODUCTION_API_URL`, `RELEASE_PRODUCTION_REVERB_HOST`, `RELEASE_PRODUCTION_REVERB_PUBLIC_KEY` |
+
+Pour une recette manuelle avec API et Reverb sur le même domaine, définir aussi
+`RELEASE_STAGING_ORIGIN` avec l’origine HTTPS exacte, sans chemin ni barre finale.
+Laisser cette variable vide pour les sous-domaines séparés.
 
 Le validateur OPS-001 existant impose URL API HTTPS, chemin `/api/v1`, domaine Reverb
 correspondant, port 443 et schéma HTTPS. Aucune variable de production manquante ne

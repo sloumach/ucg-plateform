@@ -11,6 +11,25 @@ const remote = {
 }
 
 describe('build environment', () => {
+  const origin = 'https://dev.example.org'
+  const shared = { ...remote, VITE_API_BASE_URL: origin + '/api/v1', VITE_REVERB_HOST: 'dev.example.org' }
+
+  it('only permits an explicitly selected shared HTTPS origin in staging', () => {
+    expect(() => validateBuildEnvironment(shared, origin)).not.toThrow()
+    expect(() => validateBuildEnvironment(shared)).toThrow()
+    expect(() => validateBuildEnvironment(shared, 'https://other.example.org')).toThrow()
+    expect(() => validateBuildEnvironment({ ...shared, VITE_DEPLOYMENT_ENV: 'production' }, origin)).toThrow()
+    expect(() => validateBuildEnvironment({ ...shared, VITE_REVERB_HOST: 'ws.example.org' }, origin)).toThrow()
+  })
+
+  it.each(['http://dev.example.org', 'https://localhost', 'https://127.0.0.1', 'https://dev.example.org:8443'])(
+    'rejects unsafe shared origins %s', (url) => {
+      expect(() => validateBuildEnvironment({
+        ...shared, VITE_API_BASE_URL: url + '/api/v1', VITE_REVERB_HOST: new URL(url).hostname,
+      }, url)).toThrow()
+    },
+  )
+
   it('preserves local builds and accepts explicit remote profiles', () => {
     expect(() => validateBuildEnvironment({})).not.toThrow()
     expect(() => validateBuildEnvironment(remote)).not.toThrow()
