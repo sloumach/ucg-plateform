@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { useContext, useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import { isAbortError } from '../../api/errors'
 import { teamsPath, type Team } from '../../api/teams'
@@ -15,17 +18,19 @@ import { TeamEligibilityRulesPanel, LineupEligibilityPanel } from './TeamEligibi
 import { eligibilityText } from '../../api/teamEligibility'
 import { WorkspaceFilters } from '../layout/WorkspaceFilters'
 import { WorkspaceEditor } from '../layout/WorkspaceEditor'
+import { WorkspaceDialogContext } from '../layout/workspaceDialogContext'
 
 export function TeamLineupPanel({ active, team, disabled, onInvalid, onClose }: {
   active: ActiveOrganization; team: Team; disabled: boolean; onInvalid: () => void; onClose: () => void
 }) {
+  const inDialog = useContext(WorkspaceDialogContext) !== null
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('sports.read') ?? false
   const manage = allowed && (active.context?.permissions.includes('teams.manage') ?? false)
   const edit = manage && team.status !== 'archived'
   const path = org ? teamsPath(org, team.id) + '/lineups' : ''
-  const [list, setList] = useState<Page<TeamLineup> | null>(null), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState<Record<string, string>>({}), [editor, setEditor] = useState<TeamLineup | 'new' | null>(null)
+  const [list, setList] = useState<Page<TeamLineup> | null>(null), [page, setPage] = useRecordListState("compositions", "page", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState<Record<string, string>>("compositions", "filters", {}), [editor, setEditor] = useState<TeamLineup | 'new' | null>(null)
   const [loading, setLoading] = useState(false), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
   const [rulesOpen, setRulesOpen] = useState(false), [eligibilityId, setEligibilityId] = useState<string | null>(null)
   const mutation = usePeopleMutation<TeamLineup>(active, () => { setEditor(null); setRefresh((value) => value + 1) }, onInvalid)
@@ -46,13 +51,13 @@ export function TeamLineupPanel({ active, team, disabled, onInvalid, onClose }: 
   }, [org, allowed, revision, path, page, filters, refresh, onInvalid])
   if (!org || !allowed) return null
   const blocked = disabled || loading || mutation.blocked
-  return <section aria-label={text('title') + ' ' + team.name} className="ui-editor grid min-w-0 grid-cols-1 gap-4 p-4">
+  return <section aria-label={text('title') + ' ' + team.name} className="ui-editor grid min-w-0 grid-cols-1 gap-4 p-4"><RecordScope scope="compositions" loading={loading} disabled={blocked}>
     <h3 className="font-bold [overflow-wrap:anywhere]">{text('title')} · {team.name}</h3>
     <p>{text('hint')}</p><p className="text-sm text-slate-400">{text('referenceHint')}</p>
-    <Button disabled={mutation.blocked} onClick={onClose}>{text('close')}</Button>
+    {!inDialog && <Button disabled={mutation.blocked} onClick={onClose}>{text('close')}</Button>}
     {loading && <p role="status">{text('loading')}</p>}
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}{mutation.feedback}
-    <div hidden={editor !== null} className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4">
       <WorkspaceFilters>
         <form aria-label={text('filter')} className="ui-filters grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2" onSubmit={(event) => {
           event.preventDefault(); setFilters(Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== '').map(([key, value]) => [key, String(value)]))); setPage(1)
@@ -64,19 +69,19 @@ export function TeamLineupPanel({ active, team, disabled, onInvalid, onClose }: 
       </WorkspaceFilters>
       {edit && <Button variant="primary" disabled={blocked} onClick={() => setEditor('new')}>{text('create')}</Button>}
       <Button disabled={blocked} onClick={() => setRulesOpen((value) => !value)}>{eligibilityText('title')}</Button>
-      {rulesOpen && <TeamEligibilityRulesPanel active={active} team={team} disabled={blocked} onInvalid={onInvalid} onClose={() => setRulesOpen(false)} />}
+      {rulesOpen && <WorkspaceEditor title={team.name} onClose={() => setRulesOpen(false)} disabled={blocked}><TeamEligibilityRulesPanel active={active} team={team} disabled={blocked} onInvalid={onInvalid} onClose={() => setRulesOpen(false)} /></WorkspaceEditor>}
       {!manage && <p>{text('readOnly')}</p>}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="ui-card-grid">{list.data.map((lineup) => <li key={lineup.id} className="ui-card grid min-w-0 grid-cols-1 gap-3 p-3">
-        <h4 className="font-bold [overflow-wrap:anywhere]">{lineup.label}</h4>
-        <p>{text('purpose.' + lineup.purpose)} · {text('status.' + lineup.status)} · {new Date(lineup.effective_at).toLocaleString('fr')}</p>
+      {list && <ul className="ui-card-grid">{list.data.map((lineup) => <RecordCard key={lineup.id} id={"card0:" + String(lineup.id)} title={<>{lineup.label}</>} preview={<><RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{lineup.label}</RecordTitle><p>{text('purpose.' + lineup.purpose)} · {text('status.' + lineup.status)} · {new Date(lineup.effective_at).toLocaleString(getFormatLocale())}</p></>} className="ui-card grid min-w-0 grid-cols-1 gap-3 p-3" disabled={blocked}>
+        <RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{lineup.label}</RecordTitle>
+        <p>{text('purpose.' + lineup.purpose)} · {text('status.' + lineup.status)} · {new Date(lineup.effective_at).toLocaleString(getFormatLocale())}</p>
         <p className="[overflow-wrap:anywhere]">{lineup.team_name} · {lineup.game_name} · {lineup.season}</p>
         <ol className="grid min-w-0 grid-cols-1 gap-2">{lineup.entries.map((entry) => <li className="[overflow-wrap:anywhere]" key={entry.id}>{entry.position}. {entry.pseudonym} · {text('slot.' + entry.slot_key)}</li>)}</ol>
-        {lineup.finalized_at && <p className="text-sm">{text('finalizedBy')} {lineup.finalized_by} · {new Date(lineup.finalized_at).toLocaleString('fr')}</p>}
+        {lineup.finalized_at && <p className="text-sm">{text('finalizedBy')} {lineup.finalized_by} · {new Date(lineup.finalized_at).toLocaleString(getFormatLocale())}</p>}
         <p className="[overflow-wrap:anywhere]">{lineup.ruleset_name ?? eligibilityText('noRule')} · {eligibilityText(lineup.eligibility_status ?? 'unassessed')}</p>
         <Button disabled={blocked} onClick={() => setEligibilityId((current) => current === lineup.id ? null : lineup.id)}>{eligibilityText('reports')}</Button>
-        {eligibilityId === lineup.id && <LineupEligibilityPanel key={lineup.id + lineup.version} active={active} team={team} lineup={lineup} disabled={blocked}
-          onInvalid={onInvalid} onClose={() => setEligibilityId(null)} onBound={() => setRefresh((value) => value + 1)} />}
+        {eligibilityId === lineup.id && <WorkspaceEditor title={team.name} onClose={() => setEligibilityId(null)} disabled={blocked}><LineupEligibilityPanel key={lineup.id + lineup.version} active={active} team={team} lineup={lineup} disabled={blocked}
+          onInvalid={onInvalid} onClose={() => setEligibilityId(null)} onBound={() => setRefresh((value) => value + 1)} /></WorkspaceEditor>}
         {manage && lineup.status === 'draft' && <>
           {edit && <Button disabled={blocked} onClick={() => setEditor(lineup)}>{text('edit')}</Button>}
           {edit && <form aria-label={text('finalize') + ' ' + lineup.label} onSubmit={(event) => mutation.propose(event, text('finalize') + ' ' + lineup.label, path + '/' + lineup.id, { version: lineup.version, action: 'finalize', team_version: team.version }, true)}>
@@ -86,15 +91,15 @@ export function TeamLineupPanel({ active, team, disabled, onInvalid, onClose }: 
             <Button type="submit" disabled={blocked}>{text('cancel')}</Button>
           </form>
         </>}
-      </li>)}</ul>}
+      </RecordCard>)}</ul>}
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={setPage} />}
     </div>
-    {editor && edit && <WorkspaceEditor title={editor === 'new' ? text('create') : text('edit') + ' · ' + editor.label}>
+    {editor && edit && <WorkspaceEditor title={editor === 'new' ? text('create') : text('edit') + ' · ' + editor.label} onClose={() => setEditor(null)} disabled={blocked}>
       <LineupForm key={editor === 'new' ? 'new' : editor.id + editor.version} active={active} team={team} lineup={editor === 'new' ? null : editor} disabled={blocked}
       onInvalid={onInvalid} onCancel={() => setEditor(null)} errors={mutation.errors(path + (editor === 'new' ? '' : '/' + editor.id))}
       onSubmit={(event, body) => mutation.propose(event, text('save'), path + (editor === 'new' ? '' : '/' + editor.id), body, editor !== 'new')} />
     </WorkspaceEditor>}
-  </section>
+  </RecordScope></section>
 }
 
 function LineupForm({ active, team, lineup, disabled, errors, onInvalid, onSubmit, onCancel }: {

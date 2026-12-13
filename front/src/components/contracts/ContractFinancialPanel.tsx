@@ -1,3 +1,4 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useState } from 'react'
 import type { ApiSuccessResponse } from '../../api/contracts'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
@@ -38,7 +39,7 @@ export function ContractFinancialPanel({ active, path, contractVersion, editable
   const errors = mutation.errors(path)
   return <section aria-label={text('title')} className="grid min-w-0 gap-3 rounded-xl border border-amber-400/30 p-3">
     <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen((value) => !value)} disabled={disabled || mutation.blocked}><>
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('hint')}</p>
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
@@ -63,6 +64,6 @@ export function ContractFinancialPanel({ active, path, contractVersion, editable
         <Button variant="primary" type="submit" disabled={blocked}>{text('save')}</Button>
       </form>}
       {loaded && !writable && <p>{text('readOnly')}</p>}
-    </>}
+    </></WorkspaceEditor>}
   </section>
 }

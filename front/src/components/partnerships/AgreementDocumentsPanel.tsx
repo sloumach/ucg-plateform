@@ -1,3 +1,4 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useState } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import type { ContractRecord } from '../../api/contractRecords'
@@ -17,11 +18,11 @@ export function AgreementDocumentsPanel({ active, record, disabled, onChanged, o
   if (!allowed) return null
   return <section className="grid min-w-0 gap-3" aria-label={text('documents')}>
     <Button disabled={disabled} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'closeDocuments' : 'documents')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('documents')} onClose={() => setOpen(!open)} disabled={disabled}><>
       <p className="text-sm text-slate-400">{text('documentHint')}</p>
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {data && <ContractDocumentsPanel {...{ active, disabled, onChanged, onInvalid }} record={data} />}
-    </>}
+    </></WorkspaceEditor>}
   </section>
 }

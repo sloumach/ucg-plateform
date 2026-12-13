@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, openWorkspaceRecord } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('rappels : deux canaux, confirmation, incident SMTP et boîte personnelle sur mobile', async ({ page }) => {
@@ -58,9 +59,9 @@ test('rappels : deux canaux, confirmation, incident SMTP et boîte personnelle s
   })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?rubrique=administration')
-  await page.getByRole('button', { name: 'Contrats de l’organisation', exact: true }).click()
-  await page.getByRole('button', { name: 'Consulter le dossier', exact: true }).click()
-  await page.getByRole('button', { name: 'Échéances et rappels', exact: true }).click()
+  await expect(page.getByRole('region', { name: "Contrats de l’organisation", exact: true })).toBeVisible()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Consulter le dossier', exact: true }))
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Échéances et rappels', exact: true }))
   const form = page.getByRole('form', { name: 'Enregistrer les rappels', exact: true })
   await expect(form.getByLabel('Activer les rappels')).toBeEnabled()
   await form.getByLabel('Activer les rappels').check()
@@ -71,21 +72,23 @@ test('rappels : deux canaux, confirmation, incident SMTP et boîte personnelle s
   const confirm = async () => {
     const region = page.getByRole('region', { name: 'Confirmer l’action', exact: true })
     await expect(region).toContainText('Alpha')
-    await region.getByRole('button', { name: 'Confirmer et continuer', exact: true }).click()
+    await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer', exact: true }))
     await expect(region).toHaveCount(0)
   }
-  await form.getByRole('button', { name: 'Enregistrer les rappels', exact: true }).click()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer les rappels', exact: true }))
   expect(writes).toBe(0); await confirm()
   await expect(page.getByRole('button', { name: 'Échéances et rappels', exact: true })).toBeEnabled()
-  await page.getByRole('button', { name: 'Échéances et rappels', exact: true }).click()
-  await expect(page.getByText(/Aucune relance automatique/)).toBeVisible()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Échéances et rappels', exact: true }))
+  await openWorkspaceRecord(page, page.getByRole('dialog', { name: 'Échéances et rappels', exact: true }))
+  await expect(page.getByText(/Aucune relance automatique/).filter({ visible: true })).toBeVisible()
   const resolution = page.getByRole('form', { name: 'Enregistrer la décision sur l’envoi', exact: true })
   await expect(resolution.getByLabel('Décision après vérification')).toHaveValue('confirm_sent')
-  await resolution.getByRole('button', { name: 'Enregistrer la décision sur l’envoi', exact: true }).click(); await confirm()
-  await page.getByRole('button', { name: 'Mes rappels de contrats', exact: true }).click()
+  await clickWorkspaceAction(page, resolution.getByRole('button', { name: 'Enregistrer la décision sur l’envoi', exact: true })); await confirm()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Mes rappels de contrats', exact: true }))
   const inbox = page.getByRole('region', { name: 'Mes rappels de contrats', exact: true })
+  await openWorkspaceRecord(page, inbox)
   await expect(inbox).toContainText('Accepté par le service d’envoi')
-  await inbox.getByRole('button', { name: 'Consulter le contrat', exact: true }).click()
+  await clickWorkspaceAction(page, inbox.getByRole('button', { name: 'Consulter le contrat', exact: true }))
   await expect(page.getByRole('region', { name: 'Consulter le dossier', exact: true })).toContainText('Dossier de Camille')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   expect(errors).toEqual([])

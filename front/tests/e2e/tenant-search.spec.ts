@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('recherche tenant : suggestions, pagination, filtres et lecture mobile', async ({ page }) => {
@@ -28,19 +29,19 @@ test('recherche tenant : suggestions, pagination, filtres et lecture mobile', as
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=suivi&outil=recherche')
   const panel = page.getByRole('region', { name: 'Rechercher dans l’organisation', exact: true })
-  await panel.getByRole('button', { name: 'Ouvrir la recherche' }).click(); expect(searches).toBe(0)
+  await expect(page.getByRole('region', { name: "Rechercher dans l’organisation", exact: true })).toBeVisible(); expect(searches).toBe(0)
   const input = panel.getByLabel('Texte à rechercher'); await input.fill('Al')
-  await panel.getByRole('button', { name: 'Alpha <script>texte</script>' }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Alpha <script>texte</script>' }))
   const results = panel.getByRole('region', { name: 'Résultats de recherche', exact: true })
-  await expect(results.getByText('Alpha <script>texte</script>', { exact: true })).toBeVisible()
+  await expect(results.getByText('Alpha <script>texte</script>', { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(panel.locator('script')).toHaveCount(0)
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await panel.screenshot({ path: 'reports/rep003-' + width + '.png', style: 'header { visibility: hidden; }' })
   }
-  await results.getByRole('button', { name: 'Continuer la recherche' }).click(); await expect(results.getByText('Alpha second')).toBeVisible()
+  await clickWorkspaceAction(page, results.getByRole('button', { name: 'Continuer la recherche' })); await expect(results.getByText('Alpha second').filter({ visible: true })).toBeVisible()
   await panel.getByLabel('Catégorie').selectOption('teams'); await expect(results).toHaveCount(0)
-  await input.fill('Al'); await panel.getByRole('button', { name: 'Rechercher', exact: true }).click(); await expect(results).toBeVisible()
-  failure = true; await results.getByRole('button', { name: 'Recommencer depuis le début' }).click(); await expect(panel.getByText('Recherche momentanément indisponible.')).toBeVisible()
+  await input.fill('Al'); await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Rechercher', exact: true })); await expect(results).toBeVisible()
+  failure = true; await clickWorkspaceAction(page, results.getByRole('button', { name: 'Recommencer depuis le début' })); await expect(panel.getByText('Recherche momentanément indisponible.').filter({ visible: true })).toBeVisible()
   await expect(results).toHaveCount(0)
 })

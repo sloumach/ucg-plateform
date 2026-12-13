@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../../i18n/language'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import { isAbortError } from '../../api/errors'
@@ -12,7 +14,7 @@ import { WorkspaceFilters } from '../layout/WorkspaceFilters'
 export function SensitiveAccessPanel({ active, disabled, onInvalid }: { active: ActiveOrganization; disabled: boolean; onInvalid: () => void }) {
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('audit.view') ?? false
-  const [open, setOpen] = useState(false), [loading, setLoading] = useState(false), [refresh, setRefresh] = useState(0)
+  const [open, setOpen, isPage] = usePageDisclosure('journal'), [loading, setLoading] = useState(false), [refresh, setRefresh] = useState(0)
   const [filters, setFilters] = useState<Record<string, string>>({})
   const [cursors, setCursors] = useState<(string | null)[]>([null]), [position, setPosition] = useState(0)
   const [page, setPage] = useState<SensitiveAccessPage | null>(null), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
@@ -42,7 +44,7 @@ export function SensitiveAccessPanel({ active, disabled, onInvalid }: { active: 
     setCursors([null]); setPosition(0)
   }
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <Button disabled={disabled} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>
+    {!isPage && <Button disabled={disabled} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>}
     {open && <>
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('hint')}</p>
       <WorkspaceFilters>
@@ -59,7 +61,7 @@ export function SensitiveAccessPanel({ active, disabled, onInvalid }: { active: 
       {page?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
       {page && <ul className="grid min-w-0 gap-3">{page.data.map((entry) => <li key={entry.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
         <h3 className="font-semibold">{text(entry.action)}</h3>
-        <p>{new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'medium', timeZone: active.context?.timezone ?? 'UTC' }).format(new Date(entry.occurred_at))}</p>
+        <p>{new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'medium', timeStyle: 'medium', timeZone: active.context?.timezone ?? 'UTC' }).format(new Date(entry.occurred_at))}</p>
         <p>{text('actor')} : {entry.actor_user_id ?? '—'}</p>
         <p>{text('purpose')} : {text(entry.reason_code)}</p>
         <p>{text(entry.target.type)} : <span className="font-mono text-sm">{entry.target.id ?? '—'}</span></p>

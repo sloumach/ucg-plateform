@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, openWorkspaceRecord } from './navigation'
 import { expect, test } from '@playwright/test'
 import type { MatchRecord, MatchNotebookEntry } from '../../src/api/matches'
 
@@ -42,25 +43,27 @@ test('préparation privée, annotation VOD partageable, historique et droits dis
   await page.setViewportSize({ width: 375, height: 900 }); await page.goto('/?rubrique=matchs')
   const panel = page.getByRole('region', { name: 'Scrims et matchs', exact: true })
   const notebook = page.getByRole('region', { name: 'Préparation, VOD et débrief', exact: true })
-  const open = async () => { await panel.getByRole('button', { name: 'Ouvrir les matchs' }).click(); await panel.getByRole('button', { name: 'Préparation, VOD et débrief', exact: true }).click() }
+  const open = async () => { await expect(page.getByRole('region', { name: "Scrims et matchs", exact: true })).toBeVisible(); await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Préparation, VOD et débrief', exact: true })) }
   await open()
-  await notebook.getByRole('button', { name: 'Ajouter un contenu' }).click()
+  await clickWorkspaceAction(page, notebook.getByRole('button', { name: 'Ajouter un contenu' }))
   let form = notebook.getByRole('form', { name: 'Enregistrer le contenu' })
   await form.getByLabel('Espace du contenu').selectOption('strategy'); await form.getByLabel('Titre du contenu').fill('Stratégie confidentielle')
   await form.getByLabel('Notes ou annotation').fill('<script>Plan de jeu interne</script>')
-  await form.getByRole('button', { name: 'Enregistrer le contenu' }).click(); expect(writes).toBe(0)
-  await notebook.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(form).toHaveCount(0)
-  await expect(notebook.getByText('<script>Plan de jeu interne</script>', { exact: true })).toBeVisible()
-  await notebook.getByRole('button', { name: 'Versions du contenu' }).click()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le contenu' })); expect(writes).toBe(0)
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(form).toHaveCount(0)
+  await openWorkspaceRecord(page, notebook, 'Stratégie confidentielle')
+  await expect(notebook.getByText('<script>Plan de jeu interne</script>', { exact: true }).filter({ visible: true })).toBeVisible()
+  await clickWorkspaceAction(page, notebook.getByRole('button', { name: 'Versions du contenu' }))
   await expect(notebook.getByRole('region', { name: 'Versions du contenu' })).toContainText('Plan de jeu interne')
-  await notebook.getByRole('button', { name: 'Fermer les versions' }).click()
-  await notebook.getByRole('button', { name: 'Ajouter un contenu' }).click(); form = notebook.getByRole('form', { name: 'Enregistrer le contenu' })
+  await clickWorkspaceAction(page, notebook.getByRole('button', { name: 'Fermer les versions' }))
+  await clickWorkspaceAction(page, notebook.getByRole('button', { name: 'Ajouter un contenu' })); form = notebook.getByRole('form', { name: 'Enregistrer le contenu' })
   await form.getByLabel('Type de contenu').selectOption('vod'); await form.getByLabel('Espace du contenu').selectOption('shared')
   await form.getByLabel('Titre du contenu').fill('VOD debrief partageable')
   await form.getByLabel('Notes ou annotation').fill('Observation ' + 'AnnotationLongue'.repeat(12))
   await form.getByLabel('Lien VOD HTTPS').fill('https://example.com/vod/42'); await form.getByLabel('Horodatage en secondes').fill('123')
   await form.getByLabel('Je confirme le partage de ce contenu avec tous les lecteurs autorisés du match.').check()
-  await form.getByRole('button', { name: 'Enregistrer le contenu' }).click(); await notebook.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(form).toHaveCount(0)
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le contenu' })); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(form).toHaveCount(0)
+  await openWorkspaceRecord(page, notebook, 'VOD debrief partageable')
   await expect(notebook.getByRole('link', { name: 'Ouvrir la VOD externe' })).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(notebook.locator('script,iframe,img')).toHaveCount(0)
   for (const width of [375, 320]) {
@@ -69,7 +72,7 @@ test('préparation privée, annotation VOD partageable, historique et droits dis
     await notebook.screenshot({ path: 'reports/match005-' + width + '.png' })
   }
   actor = 45; confirmed = false; await page.reload(); await open()
-  await expect(notebook.getByText('VOD debrief partageable', { exact: true })).toBeVisible()
+  await expect(notebook.getByText('VOD debrief partageable', { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(notebook.getByText('Stratégie confidentielle', { exact: true })).toHaveCount(0)
   await expect(notebook.getByRole('button', { name: 'Ajouter un contenu' })).toHaveCount(0)
   await expect(notebook.getByRole('button', { name: 'Modifier ce contenu' })).toHaveCount(0)

@@ -1,3 +1,5 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
 import { useState, type FormEvent } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import { agreementText as text, exposureChannels, type SponsorshipAgreement, type SponsorshipExposure, type SponsorshipReference } from '../../api/sponsorshipAgreements'
@@ -15,22 +17,22 @@ import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 
 type Props = { active: ActiveOrganization; record: SponsorshipAgreement; path: string; disabled: boolean; readOnly?: boolean; onChanged: () => void; onInvalid: () => void }
 export function AgreementExposuresPanel({ active, record, path, disabled, readOnly = false, onChanged, onInvalid }: Props) {
-  const [page, setPage] = useState(1), [editor, setEditor] = useState<SponsorshipExposure | 'new' | null>(null)
+  const [page, setPage] = useRecordListState("expositions", "page", 1), [editor, setEditor] = useState<SponsorshipExposure | 'new' | null>(null)
   const { list, loading, error } = usePartnershipList<SponsorshipExposure>(path + '?per_page=10&page=' + page, active, true, onInvalid)
   const mutation = usePeopleMutation(active, onChanged, onInvalid)
   const writable = !readOnly && active.context!.permissions.includes('partnerships.write') && ['draft', 'approved'].includes(record.status)
   const blocked = disabled || mutation.blocked
-  return <section aria-label={text('exposures')} className="ui-panel grid min-w-0 gap-3 p-3">
+  return <section aria-label={text('exposures')} className="ui-panel grid min-w-0 gap-3 p-3"><RecordScope scope="expositions" loading={loading} disabled={blocked}>
     <h4 className="font-bold">{text('exposures')}</h4>
     <p className="text-sm text-slate-400">{text('exclusiveHint')}</p>
     {mutation.feedback}
     {loading && <p role="status">{text('loading')}</p>}
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
     {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-    <div hidden={editor !== null} className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4">
       {writable && <Button disabled={blocked} onClick={() => setEditor('new')}>{text('newExposure')}</Button>}
-      <ul className="ui-card-grid">{list?.data.map((exposure) => <li key={exposure.id} className="ui-card grid min-w-0 gap-2 p-3">
-        <p className="font-bold [overflow-wrap:anywhere]">{exposure.target_label} · {text('channel.' + exposure.channel)}</p>
+      <ul className="ui-card-grid">{list?.data.map((exposure) => <RecordCard key={exposure.id} id={"card0:" + String(exposure.id)} title={<>{exposure.target_label} · {text('channel.' + exposure.channel)}</>} preview={<><RecordTitle level={0} className="font-bold [overflow-wrap:anywhere]">{exposure.target_label} · {text('channel.' + exposure.channel)}</RecordTitle>{exposure.description && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{exposure.description}</p>}</>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+        <RecordTitle level={0} className="font-bold [overflow-wrap:anywhere]">{exposure.target_label} · {text('channel.' + exposure.channel)}</RecordTitle>
         {exposure.target_current === false && <Alert tone="warning" title={text('targetChanged')} />}
         {exposure.description && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{exposure.description}</p>}
         <p className="[overflow-wrap:anywhere]">{text('authorization_reference')} : {exposure.authorization_reference}</p>
@@ -42,10 +44,10 @@ export function AgreementExposuresPanel({ active, record, path, disabled, readOn
             <Button type="submit" disabled={blocked}>{text('archiveExposure')}</Button>
           </form>
         </>}
-      </li>)}</ul>
+      </RecordCard>)}</ul>
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={setPage} />}
     </div>
-    {editor && <WorkspaceEditor title={editor === 'new' ? text('newExposure') : text('editExposure')}>
+    {editor && <WorkspaceEditor title={editor === 'new' ? text('newExposure') : text('editExposure')} onClose={() => setEditor(null)} disabled={blocked}>
       <ExposureForm key={editor === 'new' ? 'new' : editor.id} {...{ active, disabled: blocked, onInvalid }} exposure={editor === 'new' ? null : editor}
       errors={mutation.errors(path + (editor === 'new' ? '' : '/' + editor.id))} onCancel={() => setEditor(null)} onSubmit={(event) => {
         const exposure = editor === 'new' ? null : editor
@@ -55,7 +57,7 @@ export function AgreementExposuresPanel({ active, record, path, disabled, readOn
         mutation.propose(event, text('saveExposure'), path + (exposure ? '/' + exposure.id : ''), { ...values, agreement_version: record.version, ...(exposure ? { version: exposure.version } : {}) }, !!exposure)
       }} />
     </WorkspaceEditor>}
-  </section>
+  </RecordScope></section>
 }
 
 function ExposureForm({ active, exposure, disabled, errors, onInvalid, onCancel, onSubmit }: {

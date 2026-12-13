@@ -8,7 +8,7 @@ describe('tenancyRequest', () => {
     vi.stubGlobal('fetch', fetchMock)
     const result = await tenancyRequest<Blob>('tenants/id/contracts/id/documents/id/versions/id/download?signature=test', { download: 'pdf', revision: 'current' })
     expect(result.type).toBe('application/pdf')
-    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ credentials: 'include', redirect: 'error', headers: { Accept: 'application/pdf', 'X-Tenant-Revision': 'current' } }))
+    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ credentials: 'include', redirect: 'error', headers: { Accept: 'application/pdf', 'Accept-Language': 'fr', 'X-Tenant-Revision': 'current' } }))
   })
   it('envoie un CSV multipart avec CSRF et sans imposer une frontière Content-Type', async () => {
     document.cookie = 'XSRF-TOKEN=csrf%20token; path=/'
@@ -32,7 +32,7 @@ describe('tenancyRequest', () => {
     const result = await tenancyRequest<Blob>('tenants/tenant-id/people-imports/import-id/report', { download: true, signal: controller.signal })
     expect(result.type).toBe('text/csv')
     expect(await result.text()).toContain('2,invalid')
-    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ signal: controller.signal, credentials: 'include', headers: { Accept: 'text/csv' } }))
+    expect(fetchMock.mock.calls[0][1]).toEqual(expect.objectContaining({ signal: controller.signal, credentials: 'include', headers: { Accept: 'text/csv', 'Accept-Language': 'fr' } }))
   })
   afterEach(() => {
     vi.unstubAllGlobals()

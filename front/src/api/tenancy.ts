@@ -1,4 +1,5 @@
 import { t } from '../i18n/fr'
+import { getLanguage } from '../i18n/language'
 import { AUTH_SESSION_CHANGED_EVENT, mutationHeaders, prepareCsrfCookie } from './auth'
 import type { ApiSuccessResponse } from './contracts'
 import { apiClientErrorFromResponse } from './errors'
@@ -64,7 +65,9 @@ export async function tenancyRequest<T>(
   const method = options.method ?? 'GET'
   if (method !== 'GET') await prepareCsrfCookie()
   const multipart = options.body instanceof FormData
-  const headers: Record<string, string> = method === 'GET' ? { Accept: options.download === 'pdf' ? 'application/pdf' : options.download ? 'text/csv' : 'application/json' } : mutationHeaders()
+  const headers: Record<string, string> = method === 'GET'
+    ? { Accept: options.download === 'pdf' ? 'application/pdf' : options.download ? 'text/csv' : 'application/json', 'Accept-Language': getLanguage() }
+    : mutationHeaders()
   if (multipart) delete headers['Content-Type']
   const response = await fetch(`${baseUrl}/${path}`, {
     method,

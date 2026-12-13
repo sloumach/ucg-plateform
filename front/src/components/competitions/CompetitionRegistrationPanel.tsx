@@ -35,7 +35,7 @@ export function CompetitionRegistrationPanel({ active, root, item, disabled, onI
     {loaded && !record && <p className="ui-state text-sm">{text('empty')}</p>}
     {record && <><RegistrationView payload={record.payload} zone={active.context!.timezone} /><p>{text('pending')} : {record.summary.pending} · {text('dueSoon')} : {record.summary.due_soon} · {text('overdue')} : {record.summary.overdue}</p></>}
     {loaded && writable && !editing && <Button disabled={blocked} onClick={() => { setHistory(false); setEditing(true) }}>{text('edit')}</Button>}
-    {editing && loaded && writable && <WorkspaceEditor title={text('edit')}>
+    {editing && loaded && writable && <WorkspaceEditor title={text('edit')} onClose={() => setEditing(false)} disabled={blocked}>
       <CompetitionRegistrationForm key={record?.version ?? 'new'} {...{ active, path, record, onInvalid }} disabled={blocked} errors={mutation.errors(path)} onCancel={() => setEditing(false)} onSubmit={(event, body) => mutation.propose(event, text('save'), path, { ...body, competition_version: item.version }, true)} />
     </WorkspaceEditor>}
     {record && <Button disabled={blocked} onClick={() => { setEditing(false); setHistory(!history) }}>{text('history')}</Button>}

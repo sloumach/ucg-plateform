@@ -1,3 +1,7 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import { isAbortError } from '../../api/errors'
@@ -20,7 +24,7 @@ export function ReportExportPanel(props: Props) {
 }
 function Exports({ active, disabled, onInvalid, cards, query }: Props) {
   const { notify } = useNotifications()
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen] = useState(false), [page, setPage] = useRecordListState("exports", "page", 1), [refresh, setRefresh] = useState(0)
   const [selected, setSelected] = useState(''), [pending, setPending] = useState(false)
   const [failure, setFailure] = useState<ReturnType<typeof apiError> | null>(null)
   const [expired, setExpired] = useState<string[]>([])
@@ -77,7 +81,7 @@ function Exports({ active, disabled, onInvalid, cards, query }: Props) {
     <Button disabled={disabled || pending || requestMutation.blocked} aria-expanded={open} onClick={() => { setOpen(!open); setFailure(null) }}>{text(open ? 'close' : 'open')}</Button>
     {requestMutation.feedback}
     {Object.entries(requestMutation.errors(root)).map(([field, messages]) => <p key={field} role="alert">{messages.join(' ')}</p>)}
-    {open && <>{read.loading && <p role="status">{text('loading')}</p>}
+    {open && <WorkspaceEditor title={text('title')} onClose={() => { setOpen(!open); setFailure(null) }} disabled={disabled || pending || requestMutation.blocked}><RecordScope scope="exports:context0" loading={read.loading} disabled={blocked}><>{read.loading && <p role="status">{text('loading')}</p>}
       {error && <><Alert tone="error" title={error.message} requestId={error.requestId} />{Object.entries(error.fieldErrors).map(([field, messages]) => <p key={field} role="alert">{messages.join(' ')}</p>)}</>}
       {!error && read.data && <><p>{text('limit')} : {read.data.max_rows} · {text('lifetime')} : {read.data.lifetime_minutes} min</p>
         {!read.data.enabled && <p>{text('disabled')}</p>}
@@ -92,16 +96,16 @@ function Exports({ active, disabled, onInvalid, cards, query }: Props) {
         </form>}
         {!card && <p>{text('noReports')}</p>}
         {read.data.items.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ul className="ui-card-grid">{read.data.items.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-2 p-3">
-          <p>{row.label} · {row.view_label} · {text(expired.includes(row.id) ? 'state.expired' : 'state.' + row.state)}</p>
+        <ul className="ui-card-grid">{read.data.items.map((row) => <RecordCard key={row.id} id={"card0:" + String(row.id)} title={<>{row.label} · {row.view_label} · {text(expired.includes(row.id) ? 'state.expired' : 'state.' + row.state)}</>} preview={<><RecordTitle level={0}>{row.label} · {row.view_label} · {text(expired.includes(row.id) ? 'state.expired' : 'state.' + row.state)}</RecordTitle><p>{row.period_kind === 'snapshot' ? text('snapshot') : row.from + ' → ' + row.to + ' · ' + row.timezone}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked || !read.data?.enabled || expired.includes(row.id)}>
+          <RecordTitle level={0}>{row.label} · {row.view_label} · {text(expired.includes(row.id) ? 'state.expired' : 'state.' + row.state)}</RecordTitle>
           <p>{row.period_kind === 'snapshot' ? text('snapshot') : row.from + ' → ' + row.to + ' · ' + row.timezone}</p>
           {row.row_count !== null && <p>{text('rows')} : {row.row_count}</p>}
-          <p>{text('expires')} : {new Date(row.expires_at).toLocaleString('fr-FR', { timeZone: active.context?.timezone ?? 'UTC' })}</p>
+          <p>{text('expires')} : {new Date(row.expires_at).toLocaleString(getFormatLocale(), { timeZone: active.context?.timezone ?? 'UTC' })}</p>
           {row.state === 'completed' && <Button disabled={blocked || !read.data?.enabled || expired.includes(row.id)} onClick={() => void download(row)}>{text('download')}</Button>}
-        </li>)}</ul>
+        </RecordCard>)}</ul>
         <Pagination currentPage={read.data.meta.current_page} totalPages={read.data.meta.last_page} disabled={blocked} onPageChange={setPage} />
       </>}
       <Button disabled={blocked} onClick={() => { setFailure(null); setRefresh((value) => value + 1) }}>{text('refresh')}</Button>
-    </>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }

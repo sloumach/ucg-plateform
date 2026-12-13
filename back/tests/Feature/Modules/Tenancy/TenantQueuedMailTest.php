@@ -43,7 +43,7 @@ class TenantQueuedMailTest extends TestCase
 
     public function test_actual_queued_mail_restores_tenant_before_calling_the_mail_transport(): void
     {
-        $organization = Organization::factory()->withMfaOwner()->create();
+        $organization = Organization::factory()->withMfaOwner()->create(['language' => 'en']);
         $context = app(TenantResolver::class)->resolve($organization->id, '', $organization->owner_user_id, (string) Str::uuid());
         $mail = new OrganizationInvitationMail($organization->name, 'https://example.test/', $context->toJobContext());
         $mail->onConnection('database')->to('recipient@example.test')->queue(app(QueueManager::class));
@@ -52,6 +52,7 @@ class TenantQueuedMailTest extends TestCase
         $factory->shouldReceive('mailer')->once()->with(null)->andReturn($mailer);
         $mailer->shouldReceive('send')->once()->withArgs(function ($view, array $data) use ($organization): bool {
             $this->assertSame($organization->id, app(TenantContext::class)->organizationId);
+            $this->assertSame('Invitation to join an organization', __('tenancy.mail.subject'));
 
             return $data['organizationName'] === $organization->name;
         });
@@ -61,6 +62,7 @@ class TenantQueuedMailTest extends TestCase
         $this->assertDatabaseCount('jobs', 0);
         $this->assertDatabaseCount('failed_jobs', 0);
         $this->assertFalse(app(TenantExecutionScope::class)->active());
+        $this->assertSame('fr', app()->getLocale());
     }
 
     public function test_mail_queued_before_tenant_suspension_never_reaches_transport(): void

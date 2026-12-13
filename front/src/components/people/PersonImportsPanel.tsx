@@ -1,3 +1,4 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { ActiveOrganization, Page } from '../../api/tenancy'
 import { downloadPersonImportReport, getPersonImport, importFields, listPersonImports, personImportsPath, type PersonImport, type ImportRow } from '../../api/personImports'
@@ -102,7 +103,7 @@ export function PersonImportsPanel({ active, disabled, onInvalid, onImported }: 
   ]
   return <section className="ui-panel grid min-w-0 gap-4 p-4" aria-label={text('title')}>
     <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen((value) => !value)} disabled={disabled || mutation.blocked}><>
       <p className="text-sm text-slate-300">{text('hint')}</p>
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {mutation.feedback}
@@ -135,6 +136,6 @@ export function PersonImportsPanel({ active, disabled, onInvalid, onImported }: 
         </form>}
         {!['queued', 'processing'].includes(run.status) && <Button disabled={blocked} onClick={() => void report()}>{text('report')}</Button>}
       </>}
-    </>}
+    </></WorkspaceEditor>}
   </section>
 }

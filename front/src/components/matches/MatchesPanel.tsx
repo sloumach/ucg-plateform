@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { ContextDiscussion } from '../communication/ContextDiscussion'
 import { ContextMedia } from '../media/ContextMedia'
 import { MatchLiveScores } from './MatchLiveScores'
@@ -25,8 +28,8 @@ import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 type Props = { active: ActiveOrganization; disabled: boolean; onInvalid: () => void }
 export function MatchesPanel({ active, disabled, onInvalid }: Props) {
   const [live, setLive] = useState<MatchRecord | null>(null)
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState({ kind: '', status: '', management: false })
+  const [open, setOpen, isPage] = usePageDisclosure('matchs'), [page, setPage] = useRecordListState("matchs", "page", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState("matchs", "filters", { kind: '', status: '', management: false })
   const [editor, setEditor] = useState<MatchRecord | 'new' | null>(null), [transition, setTransition] = useState<MatchRecord | null>(null), [history, setHistory] = useState<MatchRecord | null>(null)
   const [corrections, setCorrections] = useState<MatchRecord | null>(null)
   const [notebook, setNotebook] = useState<MatchRecord | null>(null)
@@ -40,13 +43,13 @@ export function MatchesPanel({ active, disabled, onInvalid }: Props) {
   const mutation = usePeopleMutation<MatchRecord>(active, () => { setEditor(null); setTransition(null); setHistory(null); setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setLineups(null); setRefresh((n) => n + 1) }, onInvalid)
   const blocked = disabled || mutation.blocked
   if (!allowed) return null
-  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <h2 className="text-xl font-bold">{text('title')}</h2><p className="text-sm text-slate-400">{text('hint')}</p>
-    <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setLineups(null); setEditor(null); setTransition(null); setHistory(null) }}>{text(open ? 'close' : 'open')}</Button>
+  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4"><RecordScope scope="matchs" loading={loading} disabled={blocked}>
+    {!isPage && <h2 className="text-xl font-bold">{text('title')}</h2>}<p className="text-sm text-slate-400">{text('hint')}</p>
+    {!isPage && <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setLineups(null); setEditor(null); setTransition(null); setHistory(null) }}>{text(open ? 'close' : 'open')}</Button>}
     {open && <>
       {mutation.feedback}
       <p className="text-sm text-amber-200">{text('resultHint')}</p>
-      <div hidden={editor !== null || transition !== null} className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4">
         <WorkspaceFilters>
           <form aria-label={text('filters')} onSubmit={(event) => {
             event.preventDefault(); const values = new FormData(event.currentTarget)
@@ -64,9 +67,12 @@ export function MatchesPanel({ active, disabled, onInvalid }: Props) {
         {loading && <p role="status">{text('loading')}</p>}
         {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ol className="ui-card-grid ui-card-grid-wide">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
+        <ol className="ui-card-grid ui-card-grid-wide">{list?.data.map((item) => <RecordCard key={item.id} id={"card0:" + String(item.id)} title={<>{item.title}</>} preview={<><div className="flex flex-wrap items-start justify-between gap-2">
+            <RecordTitle level={3} className="text-lg font-bold wrap-anywhere">{item.title}</RecordTitle>
+            <p className="rounded-md bg-field px-2 py-1 text-xs font-medium text-muted">{text('status.' + item.status)} · {text('visibility.' + item.visibility)}</p>
+          </div><p className="[overflow-wrap:anywhere]">{item.game_name} · {text('kind.' + item.kind)} · {text('format.' + item.format)}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <h3 className="text-lg font-bold wrap-anywhere">{item.title}</h3>
+            <RecordTitle level={3} className="text-lg font-bold wrap-anywhere">{item.title}</RecordTitle>
             <p className="rounded-md bg-field px-2 py-1 text-xs font-medium text-muted">{text('status.' + item.status)} · {text('visibility.' + item.visibility)}</p>
           </div>
           <p className="[overflow-wrap:anywhere]">{item.game_name} · {text('kind.' + item.kind)} · {text('format.' + item.format)}</p>
@@ -93,15 +99,15 @@ export function MatchesPanel({ active, disabled, onInvalid }: Props) {
           </div>
           {item.status !== 'cancelled' && <ContextDiscussion {...{ active, onInvalid }} type="match" id={item.id} disabled={blocked} />}
           {item.status !== 'cancelled' && <ContextMedia key={item.id + item.version} {...{ active, onInvalid }} type="match" id={item.id} disabled={blocked} />}
-        </li>)}</ol>
+        </RecordCard>)}</ol>
         {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked || loading} onPageChange={(next) => { setPage(next); setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setLineups(null); setEditor(null); setTransition(null); setHistory(null) }} />}
       </div>
-      {editor && <WorkspaceEditor title={editor === 'new' ? text('create') : text('edit') + ' · ' + editor.title}>
+      {editor && <WorkspaceEditor title={editor === 'new' ? text('create') : text('edit') + ' · ' + editor.title} onClose={() => setEditor(null)} disabled={blocked}>
         <MatchForm key={editor === 'new' ? 'new' : editor.id + editor.version} {...{ active, root, onInvalid }} item={editor === 'new' ? null : editor} disabled={blocked}
         errors={mutation.errors(root + (editor === 'new' ? '' : '/' + editor.id))} onCancel={() => setEditor(null)}
         onSubmit={(event, body) => mutation.propose(event, text('save'), root + (editor === 'new' ? '' : '/' + editor.id), { ...body, ...(editor === 'new' ? {} : { version: editor.version }) }, editor !== 'new')} />
       </WorkspaceEditor>}
-      {transition && <form key={transition.id + transition.version} aria-label={text('transitionForm')} className="grid min-w-0 gap-3 rounded-xl border border-amber-400/30 p-3" onSubmit={(event) => {
+      {transition && <WorkspaceEditor title={text('transition') + ' · ' + transition.title} onClose={() => setTransition(null)} disabled={blocked}><form key={transition.id + transition.version} aria-label={text('transitionForm')} className="grid min-w-0 gap-3 rounded-xl border border-amber-400/30 p-3" onSubmit={(event) => {
         const values = new FormData(event.currentTarget)
         mutation.propose(event, text('transition') + ' : ' + text('status.' + String(values.get('status') ?? '')), root + '/' + transition.id + '/transitions', { version: transition.version, status: String(values.get('status') ?? ''), reason: String(values.get('reason') ?? '').trim() })
       }}>
@@ -112,20 +118,20 @@ export function MatchesPanel({ active, disabled, onInvalid }: Props) {
         <FormField name="reason" label={text('reason')} minLength={10} maxLength={1000} required disabled={blocked} error={mutation.errors(root + '/' + transition.id + '/transitions').reason?.[0]} />
         <p className="text-sm text-slate-400">{text('reasonHint')}</p>
         <div className="flex flex-wrap gap-3"><Button type="submit" disabled={blocked}>{text('transition')}</Button><Button disabled={blocked} onClick={() => setTransition(null)}>{text('cancel')}</Button></div>
-      </form>}
-      {live && <MatchLiveScores key={live.id + active.revision} {...{ active, root, onInvalid }} item={live} onClose={() => setLive(null)} />}
-      {history && <MatchHistory key={history.id + history.version} {...{ active, root, onInvalid }} item={history} management={filters.management} disabled={blocked} onClose={() => setHistory(null)} />}
-      {corrections && <MatchCorrections key={corrections.id + active.revision} {...{ active, root, onInvalid }} item={corrections} disabled={blocked} management={filters.management}
-        onClose={() => setCorrections(null)} onSaved={() => { setLive(null); setCorrections(null); setRefresh((n) => n + 1) }} />}
-      {notebook && <MatchNotebook key={notebook.id + active.revision} {...{ active, root, onInvalid }} item={notebook} disabled={blocked} management={filters.management} onClose={() => { setLive(null); setCorrections(null); setNotebook(null) }} />}
-      {results && <MatchResults key={results.id + results.version} {...{ active, root, onInvalid }} item={results} disabled={blocked} management={filters.management}
-        onClose={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null) }} onSaved={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null); setRefresh((n) => n + 1) }} />}
-      {scores && <MatchScores key={scores.id + scores.version} {...{ active, root, onInvalid }} item={scores} disabled={blocked} management={filters.management}
-        onClose={() => setScores(null)} onSaved={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setRefresh((n) => n + 1) }} />}
-      {lineups && <MatchLineups key={lineups.item.id + lineups.item.version + lineups.participant.id} {...{ active, root, onInvalid }} item={lineups.item} participant={lineups.participant}
-        disabled={blocked} management={filters.management} onClose={() => setLineups(null)} onSaved={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setLineups(null); setRefresh((n) => n + 1) }} />}
+      </form></WorkspaceEditor>}
+      {live && <WorkspaceEditor title={live.title} onClose={() => setLive(null)} disabled={blocked}><MatchLiveScores key={live.id + active.revision} {...{ active, root, onInvalid }} item={live} onClose={() => setLive(null)} /></WorkspaceEditor>}
+      {history && <WorkspaceEditor title={history.title} onClose={() => setHistory(null)} disabled={blocked}><MatchHistory key={history.id + history.version} {...{ active, root, onInvalid }} item={history} management={filters.management} disabled={blocked} onClose={() => setHistory(null)} /></WorkspaceEditor>}
+      {corrections && <WorkspaceEditor title={corrections.title} onClose={() => setCorrections(null)} disabled={blocked}><MatchCorrections key={corrections.id + active.revision} {...{ active, root, onInvalid }} item={corrections} disabled={blocked} management={filters.management}
+        onClose={() => setCorrections(null)} onSaved={() => { setLive(null); setCorrections(null); setRefresh((n) => n + 1) }} /></WorkspaceEditor>}
+      {notebook && <WorkspaceEditor title={notebook.title} onClose={() => { setLive(null); setCorrections(null); setNotebook(null) }} disabled={blocked}><MatchNotebook key={notebook.id + active.revision} {...{ active, root, onInvalid }} item={notebook} disabled={blocked} management={filters.management} onClose={() => { setLive(null); setCorrections(null); setNotebook(null) }} /></WorkspaceEditor>}
+      {results && <WorkspaceEditor title={results.title} onClose={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null) }} disabled={blocked}><MatchResults key={results.id + results.version} {...{ active, root, onInvalid }} item={results} disabled={blocked} management={filters.management}
+        onClose={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null) }} onSaved={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null); setRefresh((n) => n + 1) }} /></WorkspaceEditor>}
+      {scores && <WorkspaceEditor title={scores.title} onClose={() => setScores(null)} disabled={blocked}><MatchScores key={scores.id + scores.version} {...{ active, root, onInvalid }} item={scores} disabled={blocked} management={filters.management}
+        onClose={() => setScores(null)} onSaved={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setRefresh((n) => n + 1) }} /></WorkspaceEditor>}
+      {lineups && <WorkspaceEditor title={lineups.item.title} onClose={() => setLineups(null)} disabled={blocked}><MatchLineups key={lineups.item.id + lineups.item.version + lineups.participant.id} {...{ active, root, onInvalid }} item={lineups.item} participant={lineups.participant}
+        disabled={blocked} management={filters.management} onClose={() => setLineups(null)} onSaved={() => { setLive(null); setCorrections(null); setNotebook(null); setResults(null); setScores(null); setLineups(null); setRefresh((n) => n + 1) }} /></WorkspaceEditor>}
     </>}
-  </section>
+  </RecordScope></section>
 }
 
 function MatchHistory({ active, root, item, management, disabled, onInvalid, onClose }: Props & { root: string; item: MatchRecord; management: boolean; onClose: () => void }) {

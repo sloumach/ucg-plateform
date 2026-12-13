@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useState } from 'react'
 import type { ApiSuccessResponse } from '../../api/contracts'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
@@ -20,7 +23,7 @@ export function ContractRemindersPanel({ active, path, contractVersion, endDate,
   const [open, setOpen] = useState(false), [loading, setLoading] = useState(false), [loaded, setLoaded] = useState(false)
   const [plan, setPlan] = useState<ReminderPlan | null>(null), [history, setHistory] = useState<Page<ReminderDelivery> | null>(null)
   const [ready, setReady] = useState({ scheduler_enabled: true, email_ready: true })
-  const [page, setPage] = useState(1), [refresh, setRefresh] = useState(0), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
+  const [page, setPage] = useRecordListState("rappels-contrat", "page", 1), [refresh, setRefresh] = useState(0), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
   const revision = active.revision ?? undefined
   const mutation = usePeopleMutation(active, () => { setRefresh((value) => value + 1); onChanged() }, onInvalid)
   useEffect(() => {
@@ -49,7 +52,7 @@ export function ContractRemindersPanel({ active, path, contractVersion, endDate,
   const errors = mutation.errors(path)
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-3 p-3">
     <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen((value) => !value)} disabled={disabled || mutation.blocked}><RecordScope scope="rappels-contrat:context0" loading={loading} disabled={blocked}><>
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('hint')}</p>
       <p>{text('deadline')} : {endDate ?? '—'}</p>
       {loading && <p role="status">{text('loading')}</p>}
@@ -80,9 +83,9 @@ export function ContractRemindersPanel({ active, path, contractVersion, endDate,
       {history && <section aria-label={text('history')} className="grid min-w-0 gap-3">
         <h4 className="font-bold">{text('history')}</h4>
         {history.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        {history.data.map((delivery) => <article key={delivery.id} aria-label={text(delivery.kind) + ' ' + delivery.due_on} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
+        {history.data.map((delivery) => <RecordCard key={delivery.id} id={"card0:" + String(delivery.id)} title={text(delivery.kind) + ' · ' + delivery.due_on} preview={<><RecordTitle className="text-lg font-bold wrap-anywhere">{text(delivery.kind) + ' · ' + delivery.due_on}</RecordTitle></>} as="article" className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]" label={text(delivery.kind) + ' ' + delivery.due_on} disabled={blocked}>
           <DeliverySummary delivery={delivery} />
-          {delivery.email_status === 'uncertain' && <p>{text('uncertainHint')}</p>}
+          {delivery.email_status === 'uncertain' && <RecordTitle level={0}>{text('uncertainHint')}</RecordTitle>}
           {writable && delivery.email_status === 'uncertain' && delivery.attempts < 20 && <form noValidate aria-label={text('resolve')} className="grid min-w-0 gap-2" onSubmit={(event) => {
             const values = new FormData(event.currentTarget)
             mutation.propose(event, text('resolve'), path + '/' + delivery.id + '/resolution',
@@ -92,10 +95,10 @@ export function ContractRemindersPanel({ active, path, contractVersion, endDate,
             <label><input type="checkbox" name="confirm_possible_duplicate" disabled={blocked} /> {text('duplicateRisk')}</label>
             <Button type="submit" disabled={blocked}>{text('resolve')}</Button>
           </form>}
-        </article>)}
+        </RecordCard>)}
         <Pagination currentPage={history.meta.current_page} totalPages={history.meta.last_page} disabled={blocked} onPageChange={setPage} />
       </section>}
-    </>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 
@@ -111,7 +114,7 @@ function DeliverySummary({ delivery }: { delivery: ReminderDelivery }) {
 export function MyContractReminders({ active, disabled, onInvalid, onSelect }: { active: ActiveOrganization; disabled: boolean; onInvalid: () => void; onSelect: (id: string) => void }) {
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('administrative.read') ?? false
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen] = useState(false), [page, setPage] = useRecordListState("mes-rappels", "page", 1), [refresh, setRefresh] = useState(0)
   const [items, setItems] = useState<Page<ReminderDelivery> | null>(null), [loading, setLoading] = useState(false)
   const [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
   useEffect(() => {
@@ -134,18 +137,18 @@ export function MyContractReminders({ active, disabled, onInvalid, onSelect }: {
   const blocked = disabled || loading
   return <section aria-label={text('inbox')} className="grid min-w-0 gap-3">
     <Button disabled={disabled} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('closeInbox') : text('inbox')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen((value) => !value)} disabled={disabled}><RecordScope scope="mes-rappels:context1" loading={loading} disabled={blocked}><>
       <p className="text-sm text-slate-400">{text('inboxHint')}</p>
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {items?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
       <div className="ui-card-grid">
-        {items?.data.map((delivery) => <article key={delivery.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
+        {items?.data.map((delivery) => <RecordCard key={delivery.id} id={"card1:" + String(delivery.id)} title={text(delivery.kind) + ' · ' + delivery.due_on} preview={<><RecordTitle className="text-lg font-bold wrap-anywhere">{text(delivery.kind) + ' · ' + delivery.due_on}</RecordTitle></>} as="article" className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]" disabled={blocked}>
           <DeliverySummary delivery={delivery} /><Button disabled={blocked} onClick={() => onSelect(delivery.contract_id)}>{text('viewContract')}</Button>
-        </article>)}
+        </RecordCard>)}
       </div>
       <Button disabled={blocked} onClick={() => setRefresh((value) => value + 1)}>{text('refresh')}</Button>
       {items && <Pagination currentPage={items.meta.current_page} totalPages={items.meta.last_page} disabled={blocked} onPageChange={setPage} />}
-    </>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }

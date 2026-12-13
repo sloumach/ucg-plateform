@@ -1,3 +1,4 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useState } from 'react'
 import type { ActiveOrganization, Page } from '../../api/tenancy'
 import type { MatchChoice, MatchLineupRevision, MatchParticipant, MatchRecord } from '../../api/matches'
@@ -37,7 +38,7 @@ export function MatchLineups({ active, item, participant, root, management, disa
     {editable && page === 1 && !loading && !error && <>
       {item.status !== 'in_progress' && <Button disabled={blocked || (item.visibility !== 'private' && !active.context!.permissions.includes('sports.publish'))} onClick={() => setAssign(!assign)}>{text('assignLineup')}</Button>}
       {item.visibility !== 'private' && !active.context!.permissions.includes('sports.publish') && <p className="text-sm text-amber-200">{text('lineupSharingPermission')}</p>}
-      {assign && <form aria-label={text('assignLineup')} className="grid min-w-0 gap-3" onSubmit={(event) => {
+      {assign && <WorkspaceEditor title={text('assignLineup')} onClose={() => setAssign(false)} disabled={blocked}><form aria-label={text('assignLineup')} className="grid min-w-0 gap-3" onSubmit={(event) => {
         const form = new FormData(event.currentTarget)
         mutation.propose(event, text('assignLineup') + ' : ' + (choice?.label ?? ''), path, { version: item.version, lineup_id: choice?.id ?? '', reason: String(form.get('reason') ?? '').trim(), ...(item.visibility !== 'private' ? { confirm_sharing: form.has('confirm_sharing') } : {}) })
       }}>
@@ -54,7 +55,7 @@ export function MatchLineups({ active, item, participant, root, management, disa
         <FormField name="reason" label={text('lineupReason')} minLength={10} maxLength={1000} required disabled={blocked} error={mutation.errors(path).reason?.[0]} />
         {item.visibility !== 'private' && <FormField name="confirm_sharing" label={text('lineupSharing')} type="checkbox" required disabled={blocked} error={mutation.errors(path).confirm_sharing?.[0]} />}
         <Button type="submit" disabled={blocked || !choice}>{text('saveLineup')}</Button>
-      </form>}
+      </form></WorkspaceEditor>}
       {current && entries.some((entry) => entry.slot_key === 'substitute') && <form aria-label={text('substituteLineup')} className="grid min-w-0 gap-3" onSubmit={(event) => {
         const form = new FormData(event.currentTarget)
         mutation.propose(event, text('substituteLineup'), path + '/substitutions', { version: item.version, out_person_id: String(form.get('out_person_id') ?? ''), in_person_id: String(form.get('in_person_id') ?? ''), reason: String(form.get('reason') ?? '').trim() })

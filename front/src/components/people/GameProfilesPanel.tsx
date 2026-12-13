@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listGameProfiles, listExternalGameAccounts, type ExternalGameAccount, type GameProfile, type GameProfileCatalogue } from '../../api/gameProfiles'
 import type { ActiveOrganization, Page } from '../../api/tenancy'
@@ -62,21 +64,21 @@ export function GameProfilesPanel({ active, personId, catalogue, disabled: paren
   const accountPath = basePath + '/' + selected?.id + '/external-accounts' + (accountEditor ? '/' + accountEditor.id : '')
   const context = (profile: GameProfile) => catalogue?.games.find((game) => game.key === profile.game_key && game.regions.some((region) => region.key === profile.region_key))?.platforms.find((platform) => platform.key === profile.platform_key)
 
-  return <section aria-label={label('profiles')} aria-busy={loading} className="grid min-w-0 gap-4">
+  return <section aria-label={label('profiles')} aria-busy={loading} className="grid min-w-0 gap-4"><RecordScope scope="profils-jeu" loading={loading} disabled={disabled}>
     <h4 className="text-lg font-semibold">{label('profiles')}</h4>
     <p className="text-sm text-slate-400">{label('manual')}</p>
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
     {mutation.feedback}
     {loading && <AsyncState variant="loading" title={t('people.loading')} />}
-    {profileEditor !== undefined && <WorkspaceEditor title={label(profileEditor ? 'editProfile' : 'addProfile')}>
+    {profileEditor !== undefined && <WorkspaceEditor title={label(profileEditor ? 'editProfile' : 'addProfile')} onClose={() => setProfileEditor(undefined)} disabled={disabled}>
       <ProfileEditor key={profileEditor?.version ?? 'new'} profile={profileEditor} catalogue={catalogue} disabled={disabled} errors={mutation.errors(profilePath)} onCancel={() => setProfileEditor(undefined)} onSubmit={(event, values) => mutation.propose(event, label('saveProfile'), profilePath, { ...values, ...(profileEditor ? { version: profileEditor.version } : {}) }, profileEditor !== null)} />
     </WorkspaceEditor>}
-    <div hidden={profileEditor !== undefined || accountEditor !== undefined} className="grid min-w-0 gap-3">
+    <div className="grid min-w-0 gap-3">
     {canWrite && (catalogue?.games.length ?? 0) > 0 && <Button variant="primary" className="justify-self-start" disabled={disabled} onClick={() => { setProfileEditor(null); setAccountEditor(undefined) }}>{label('addProfile')}</Button>}
     {profiles?.data.length === 0 && <p className="ui-state">{label('profilesEmpty')}</p>}
     <div className="ui-card-grid">
-      {profiles?.data.map((profile) => <article key={profile.id} className="ui-card grid min-w-0 gap-3 p-4">
-        <p className="break-words font-semibold">{catalogue?.games.find((game) => game.key === profile.game_key)?.name ?? profile.game_key} · {context(profile)?.name ?? profile.platform_key} · {profile.region_key} · {label(profile.status ?? 'active')}</p>
+      {profiles?.data.map((profile) => <RecordCard key={profile.id} id={"card0:" + String(profile.id)} title={<>{catalogue?.games.find((game) => game.key === profile.game_key)?.name ?? profile.game_key} · {context(profile)?.name ?? profile.platform_key} · {profile.region_key} · {label(profile.status ?? 'active')}</>} preview={<><RecordTitle level={0} className="break-words font-semibold">{catalogue?.games.find((game) => game.key === profile.game_key)?.name ?? profile.game_key} · {context(profile)?.name ?? profile.platform_key} · {profile.region_key} · {label(profile.status ?? 'active')}</RecordTitle><p className="whitespace-pre-wrap break-words">{label('rank')}: {profile.rank ?? label('none')} · {label('game_role')}: {profile.game_role ?? label('none')}</p></>} as="article" className="ui-card grid min-w-0 gap-3 p-4" disabled={disabled}>
+        <RecordTitle level={0} className="break-words font-semibold">{catalogue?.games.find((game) => game.key === profile.game_key)?.name ?? profile.game_key} · {context(profile)?.name ?? profile.platform_key} · {profile.region_key} · {label(profile.status ?? 'active')}</RecordTitle>
         <p className="whitespace-pre-wrap break-words">{label('rank')}: {profile.rank ?? label('none')} · {label('game_role')}: {profile.game_role ?? label('none')}</p>
         <Observation observedAt={profile.observed_at} freshness={profile.freshness} />
         <p>{label('accounts')}: {profile.external_accounts_count ?? 0}</p>
@@ -85,30 +87,30 @@ export function GameProfilesPanel({ active, personId, catalogue, disabled: paren
           <Button disabled={disabled} onClick={() => { setSelected(profile); setAccountPage(1); setAccountEditor(undefined); setProfileEditor(undefined) }}>{label('showAccounts')} · {profile.game_key} / {profile.platform_key} / {profile.region_key}</Button>
           {canWrite && <Button disabled={disabled} onClick={() => setProfileEditor(profile)}>{label('editProfile')} · {profile.game_key} / {profile.platform_key} / {profile.region_key}</Button>}
         </div>
-      </article>)}
+      </RecordCard>)}
     </div>
     {profiles && <Pagination currentPage={profiles.meta.current_page} totalPages={profiles.meta.last_page} disabled={disabled} onPageChange={(page) => { setProfilePage(page); setSelected(null); setAccountEditor(undefined); setProfileEditor(undefined) }} />}
     </div>
-    {selected && <section hidden={profileEditor !== undefined} aria-label={label('accounts')} className="ui-panel grid min-w-0 gap-3 p-4">
+    {selected && <WorkspaceEditor title={label('accounts')} onClose={() => setSelected(null)} disabled={disabled}><section hidden={profileEditor !== undefined} aria-label={label('accounts')} className="ui-panel grid min-w-0 gap-3 p-4"><RecordScope scope="profils-jeu:context1" loading={loading} disabled={disabled}>
       <h5 className="font-semibold">{label('accounts')} · {selected.game_key} / {selected.platform_key} / {selected.region_key}</h5>
-      {accountEditor !== undefined && <WorkspaceEditor title={label(accountEditor ? 'editAccount' : 'addAccount')}>
+      {accountEditor !== undefined && <WorkspaceEditor title={label(accountEditor ? 'editAccount' : 'addAccount')} onClose={() => setAccountEditor(undefined)} disabled={disabled}>
         <AccountEditor key={accountEditor?.version ?? 'new'} account={accountEditor} profile={selected} catalogue={catalogue} disabled={disabled} errors={mutation.errors(accountPath)} onCancel={() => setAccountEditor(undefined)} onSubmit={(event, values) => mutation.propose(event, label('saveAccount'), accountPath, { ...values, ...(accountEditor ? { version: accountEditor.version } : {}) }, accountEditor !== null)} />
       </WorkspaceEditor>}
-      <div hidden={accountEditor !== undefined} className="grid min-w-0 gap-3">
+      <div className="grid min-w-0 gap-3">
       {canWrite && selected.status === 'active' && (context(selected)?.providers.length ?? 0) > 0 && <Button variant="primary" className="justify-self-start" disabled={disabled} onClick={() => setAccountEditor(null)}>{label('addAccount')}</Button>}
       {accounts?.data.length === 0 && <p className="ui-state">{label('accountsEmpty')}</p>}
       <div className="ui-card-grid">
-        {accounts?.data.map((account) => <article key={account.id} className="ui-card grid min-w-0 gap-2 p-4">
-          <p className="break-words font-semibold">{account.provider_key} · {account.display_name ?? label('none')} · {label(account.status ?? 'active')}</p>
+        {accounts?.data.map((account) => <RecordCard key={account.id} id={"card1:" + String(account.id)} title={<>{account.provider_key} · {account.display_name ?? label('none')} · {label(account.status ?? 'active')}</>} preview={<><RecordTitle level={0} className="break-words font-semibold">{account.provider_key} · {account.display_name ?? label('none')} · {label(account.status ?? 'active')}</RecordTitle><p className="break-all">{label('external_id')}: {account.external_id ?? label('none')}</p></>} as="article" className="ui-card grid min-w-0 gap-2 p-4" disabled={disabled}>
+          <RecordTitle level={0} className="break-words font-semibold">{account.provider_key} · {account.display_name ?? label('none')} · {label(account.status ?? 'active')}</RecordTitle>
           <p className="break-all">{label('external_id')}: {account.external_id ?? label('none')}</p>
           <Observation observedAt={account.observed_at} freshness={account.freshness} />
           {canWrite && <Button disabled={disabled} onClick={() => setAccountEditor(account)}>{label('editAccount')} · {account.display_name ?? account.id}</Button>}
-        </article>)}
+        </RecordCard>)}
       </div>
       {accounts && <Pagination currentPage={accounts.meta.current_page} totalPages={accounts.meta.last_page} disabled={disabled} onPageChange={(page) => { setAccountEditor(undefined); setAccountPage(page) }} />}
       </div>
-    </section>}
-  </section>
+    </RecordScope></section></WorkspaceEditor>}
+  </RecordScope></section>
 }
 
 type EditorProps = { disabled: boolean; errors: Record<string, string[]>; onCancel: () => void; onSubmit: (event: React.FormEvent<HTMLFormElement>, values: Record<string, unknown>) => void }
@@ -157,5 +159,5 @@ function EditorButtons({ disabled, title, onCancel }: { disabled: boolean; title
   return <div className="flex flex-wrap gap-3 md:col-span-2"><Button type="submit" disabled={disabled}>{title}</Button><Button disabled={disabled} onClick={onCancel}>{t('tenant.cancel')}</Button></div>
 }
 function Observation({ observedAt, freshness }: { observedAt?: string | null; freshness?: string }) {
-  return <p className="text-sm text-slate-400">{label('freshness.' + (freshness ?? 'unknown'))} · {observedAt ? new Date(observedAt).toLocaleString('fr') : label('none')}</p>
+  return <p className="text-sm text-slate-400">{label('freshness.' + (freshness ?? 'unknown'))} · {observedAt ? new Date(observedAt).toLocaleString(getFormatLocale()) : label('none')}</p>
 }

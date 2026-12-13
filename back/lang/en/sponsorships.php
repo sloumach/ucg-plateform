@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'target_version_required' => 'Select the current version of the event or media.',
+    'target_version_unexpected' => 'This operation does not make it possible to select a reference version.',
+    'target_stale' => 'The reference has changed. Reload the perimeters and check the new version before confirming.',
+    'saved' => 'The partner agreement has been registered. New approval is needed.',
+    'exposure_saved' => 'The perimeter has been recorded. The agreement must be approved before any exposure.',
+    'financial_saved' => 'The financial conditions have been recorded. New approval is needed.',
+    'transitioned' => 'The status of the agreement has been updated.',
+    'dates' => 'The end of the agreement must be later or equal to its beginning.',
+    'responsible' => 'Choose an active, verified and partner-insourced manager.',
+    'unsupported' => 'This module does not yet make it possible to verify this reference. This perimeter is unavailable.',
+    'frozen' => 'This file is closed or archived and can no longer be amended.',
+    'stale' => 'This dossier has been amended. Recharge it before you try again.',
+    'duplicate' => 'This reference of agreement already exists in this organization.',
+    'transition' => 'This change of status is impossible at the present stage.',
+    'self_approval' => 'The approver must be separate from the preparer of the agreement and its financial conditions.',
+    'terms_required' => 'Financial conditions or input in kind must be provided before approval.',
+    'scopes_required' => 'Add at least one active perimeter and check that all its references are available.',
+    'exclusive' => 'Exclusive of this category is already approved over a overlapping period.',
+    'contract_unavailable' => 'The related Sponsorship Contract must be active, ongoing and in the version attached to the agreement.',
+    'limit' => 'The limit of perimeters in this case is reached.',
+    'financial_format' => 'Enter a positive amount and its currency for a financial contribution, a description for a contribution in kind, or both for a mixed contribution.',
+    'accepted' => 'Confirm that you have checked the permits for each perimeter.',
+];

@@ -1,3 +1,4 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useState } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import { agreementText as text, type SponsorshipAgreement, type SponsorshipFinancial } from '../../api/sponsorshipAgreements'
@@ -18,7 +19,7 @@ export function AgreementFinancialPanel({ active, record, path, disabled, readOn
   if (!allowed) return null
   return <section aria-label={text('financial')} className="grid min-w-0 gap-3 rounded-xl border border-amber-400/30 p-3">
     <Button disabled={disabled} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'closeFinancial' : 'financial')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('financial')} onClose={() => setOpen(!open)} disabled={disabled}><>
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {data && !data.terms && <p>{text('noFinancial')}</p>}
@@ -26,7 +27,7 @@ export function AgreementFinancialPanel({ active, record, path, disabled, readOn
         <dt className="font-semibold">{text(field)}</dt><dd className="whitespace-pre-wrap">{field === 'kind' ? text('kind.' + value) : value ?? '—'}</dd>
       </div>)}</dl>}
       {data && writable && <FinancialForm key={data.version ?? 'new'} {...{ active, record, path, disabled, onChanged, onInvalid }} financial={data} />}
-    </>}
+    </></WorkspaceEditor>}
   </section>
 }
 

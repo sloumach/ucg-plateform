@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import { isAbortError } from '../../api/errors'
@@ -22,7 +25,7 @@ export function ContractDocumentsPanel({ active, record, disabled, onInvalid, on
   const administrativeWrite = allowed && (active.context?.permissions.includes('administrative.write') ?? false)
   const manage = administrativeWrite && (!record.financial_documents_restricted || (active.context?.permissions.includes('financial.write') ?? false))
   const validate = administrativeWrite && (active.context?.permissions.includes('administrative.validate') ?? false)
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [versionPage, setVersionPage] = useState(1)
+  const [open, setOpen] = useState(false), [page, setPage] = useRecordListState("documents-contrat", "page", 1), [versionPage, setVersionPage] = useState(1)
   const [list, setList] = useState<Page<ContractDocument> | null>(null), [versions, setVersions] = useState<Page<ContractDocumentVersion> | null>(null)
   const [selected, setSelected] = useState<string | null>(null), [original, setOriginal] = useState<ContractDocument | null>(null)
   const [refresh, setRefresh] = useState(0), [loading, setLoading] = useState(false), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
@@ -72,26 +75,26 @@ export function ContractDocumentsPanel({ active, record, disabled, onInvalid, on
     && (!record.signature_separation_required || !signatureActors.includes(actor))
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-3 p-3">
     <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen((value) => !value)} disabled={disabled || mutation.blocked}><RecordScope scope="documents-contrat:context0" loading={loading} disabled={blocked}><>
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('hint')}</p>
       <Button disabled={disabled || loading || mutation.blocked} onClick={() => setRefresh((value) => value + 1)}>{text('refresh')}</Button>
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {mutation.feedback}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="ui-card-grid">{list.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
-        <h4 className="font-bold [overflow-wrap:anywhere]">{item.title}</h4>
+      {list && <ul className="ui-card-grid">{list.data.map((item) => <RecordCard key={item.id} id={"card0:" + String(item.id)} title={<>{item.title}</>} preview={<><RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{item.title}</RecordTitle><p className="[overflow-wrap:anywhere]">{item.reference} · {text(item.kind)} · {item.versions_count} {text('versions')}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+        <RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{item.title}</RecordTitle>
         <p className="[overflow-wrap:anywhere]">{item.reference} · {text(item.kind)} · {item.versions_count} {text('versions')}</p>
         {item.original_document_id && <p className="[overflow-wrap:anywhere]">{text('origin')} : {original?.id === item.original_document_id ? original.reference : item.original_document_id}</p>}
         {item.effective_on && <p>{text('effective')} : {item.effective_on}</p>}
         {item.signed_version && <p className="[overflow-wrap:anywhere]">{text('signedVersion')} : {item.signed_version.number} · {item.signed_version.signed_on}</p>}
         <Button disabled={blocked} onClick={() => { setSelected(item.id); setVersionPage(1); setCreating(false) }}>{text('history')} · {item.reference}</Button>
-      </li>)}</ul>}
+      </RecordCard>)}</ul>}
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={(next) => { setPage(next); setSelected(null); setVersions(null); setCreating(false) }} />}
       {canCreate && <Button variant="primary" disabled={blocked} onClick={() => setCreating((value) => !value)}>{text('create')}</Button>}
-      {creating && canCreate && <DocumentForm key={record.version} amendment={canAmend} original={original} disabled={blocked} errors={mutation.errors(path)}
-        onSubmit={(event, body) => mutation.propose(event, text('create'), path, { ...body, contract_version: record.version })} />}
-      {document && <section aria-label={text('history')} className="grid min-w-0 gap-3">
+      {creating && canCreate && <WorkspaceEditor title={text('create')} onClose={() => setCreating(false)} disabled={blocked}><DocumentForm key={record.version} amendment={canAmend} original={original} disabled={blocked} errors={mutation.errors(path)}
+        onSubmit={(event, body) => mutation.propose(event, text('create'), path, { ...body, contract_version: record.version })} /></WorkspaceEditor>}
+      {document && <WorkspaceEditor title={text('history') + ' · ' + document.reference} onClose={() => setSelected(null)} disabled={blocked}><section aria-label={text('history')} className="grid min-w-0 gap-3">
         <h4 className="font-bold [overflow-wrap:anywhere]">{text('history')} · {document.reference}</h4>
         {document.kind === 'amendment' && <>
           <ContractFinancialPanel key={'finance:' + document.id + ':' + record.version} active={active} path={documentsPath(org, record.id, document.id) + '/financial-terms'}
@@ -100,14 +103,14 @@ export function ContractDocumentsPanel({ active, record, disabled, onInvalid, on
             contractVersion={record.version} financialRequired={!!record.financial_documents_restricted} disabled={blocked || record.status === 'archived'} onInvalid={invalidate} onChanged={onChanged} />
         </>}
         {versions?.data.length === 0 && <p>{text('noVersions')}</p>}
-        {versions?.data.map((version) => <article aria-label={text('version') + ' ' + version.number} key={version.id} className="ui-card grid min-w-0 gap-2 p-3">
+        <RecordScope scope="versions-document" loading={loading} disabled={blocked}><div className="ui-card-grid">{versions?.data.map((version) => <RecordCard as="article" label={text('version') + ' ' + version.number} key={version.id} id={version.id} title={text('version') + ' ' + version.number} preview={<><RecordTitle level={0}>{text('version')} {version.number}</RecordTitle><p className="wrap-anywhere">{version.filename} · {text(version.purpose)}</p>{document.signed_version?.id === version.id && <p>{text('signedVersion')}</p>}</>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
           <p className="[overflow-wrap:anywhere]">{text('version')} {version.number} · {version.filename} · {text(version.purpose)}</p>
           {document.signed_version?.id === version.id && <p className="font-semibold">{text('signedVersion')}</p>}
           <p className="text-sm [overflow-wrap:anywhere]">{text('hash')} : {version.sha256}</p>
           <p className="text-sm [overflow-wrap:anywhere]">{version.bytes} {text('bytes')}</p>
           <DocumentSecurityControls key={revision ?? ''} active={active} path={documentsPath(org, record.id, document.id) + '/versions/' + version.id} version={version} manage={manage} disabled={blocked}
             onChanged={() => { setRefresh((value) => value + 1); onChanged() }} onInvalid={invalidate} />
-        </article>)}
+        </RecordCard>)}</div></RecordScope>
         {versions && <Pagination currentPage={versions.meta.current_page} totalPages={versions.meta.last_page} disabled={blocked} onPageChange={setVersionPage} />}
         {document.signed_version && <p className="[overflow-wrap:anywhere]">{text('frozen')}</p>}
         {writable && !document.signed_version && (draftAllowed || signedAllowed) && <form noValidate key={'upload:' + record.version} aria-label={text('upload')} onSubmit={upload} className="grid min-w-0 gap-3">
@@ -120,8 +123,8 @@ export function ContractDocumentsPanel({ active, record, disabled, onInvalid, on
           versions={versions.data.filter((item) => item.purpose === 'signed_copy')} signedOn={document.kind === 'original' ? record.signed_on : null} disabled={blocked}
           errors={mutation.errors(documentsPath(org, record.id, document.id) + '/signature')}
           onSubmit={(event, body) => mutation.propose(event, text('identifySignature'), documentsPath(org, record.id, document.id) + '/signature', { ...body, contract_version: record.version })} />}
-      </section>}
-    </>}
+      </section></WorkspaceEditor>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 

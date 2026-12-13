@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test.use({ timezoneId: 'UTC' })
@@ -47,10 +48,10 @@ test('composition : préparation confirmée, figement définitif et participants
     await route.fulfill({ headers, json: { data, meta: { request_id: 'team004-browser', current_page: 1, last_page: 1, total: Array.isArray(data) ? data.length : 1 }, ...(method !== 'GET' ? { notification: { type: 'success', message: 'Composition enregistrée.' } } : {}) } })
   })
   await page.goto('/?rubrique=equipes')
-  await page.getByRole('button', { name: 'Équipes de l’organisation' }).click()
-  await page.getByRole('button', { name: 'Compositions et instantanés', exact: true }).click()
+  await expect(page.getByRole('region', { name: "Équipes de l’organisation", exact: true })).toBeVisible()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Compositions et instantanés', exact: true }))
   const panel = page.getByRole('region', { name: 'Compositions et instantanés Équipe pilote' })
-  await panel.getByRole('button', { name: 'Préparer une composition' }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Préparer une composition' }))
   await panel.getByLabel('Date de la composition').fill('2026-10-13T11:00')
   await panel.getByRole('checkbox', { name: 'Retenir ' + pseudonym, exact: true }).check(); await panel.getByRole('checkbox', { name: 'Retenir Noé', exact: true }).check()
   await panel.getByLabel('Place dans la composition Noé').selectOption('substitute')
@@ -61,12 +62,12 @@ test('composition : préparation confirmée, figement définitif et participants
     await expect.poll(() => panel.locator('h3, h4, p, ul, ol, li, label').evaluateAll((elements) => elements.filter((element) => element.scrollWidth > element.clientWidth).map((element) => ({ tag: element.tagName, text: element.textContent })))).toEqual([])
   } }
   await mobile(); await panel.screenshot({ path: 'reports/team004-draft-mobile.png', style: 'header { visibility: hidden }' })
-  await panel.getByRole('button', { name: 'Enregistrer le brouillon' }).click(); expect(writes).toBe(0)
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Enregistrer le brouillon' })); expect(writes).toBe(0)
   await mobile()
-  const approve = async () => { const confirmation = panel.getByRole('region', { name: 'Confirmer l’action' }); await expect(confirmation).toContainText('Alpha'); await confirmation.getByRole('button', { name: 'Confirmer et continuer' }).click() }
+  const approve = async () => { const confirmation = page.getByRole('region', { name: 'Confirmer l’action' }); await expect(confirmation).toContainText('Alpha'); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })) }
   await approve(); await expect(panel.getByRole('heading', { name: label, exact: true })).toBeVisible()
-  await panel.getByRole('button', { name: 'Figer la composition', exact: true }).click(); expect(writes).toBe(1); await mobile(); await approve()
-  await expect(panel.getByText('Match · Figée', { exact: false })).toBeVisible()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Figer la composition', exact: true })); expect(writes).toBe(1); await mobile(); await approve()
+  await expect(panel.getByText('Match · Figée', { exact: false }).filter({ visible: true })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Modifier le brouillon' })).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Annuler le brouillon' })).toHaveCount(0)
   expect(await page.locator('script').filter({ hasText: 'LINEUP_BAD' }).count()).toBe(0)

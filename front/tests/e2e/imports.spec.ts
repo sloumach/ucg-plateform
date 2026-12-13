@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect } from '@playwright/test'
 import { test } from './multipart'
 
@@ -59,34 +60,34 @@ test('import CSV : dépôt privé confirmé, mapping, erreurs, création et rapp
     await route.fulfill({ headers, json: { data, meta, ...(method === 'POST' ? { notification: { type: 'success', message: 'Étape d’import enregistrée.' } } : {}) } })
   })
   await page.goto('/?rubrique=personnes')
-  await page.getByRole('button', { name: 'Importer des personnes par CSV' }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Importer des personnes par CSV' }))
   const upload = page.getByRole('form', { name: 'Déposer le CSV privé' })
   const input = upload.getByLabel('Fichier CSV')
   await expect(input).toBeEnabled()
   await input.setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from('pseudo,email\nAlex,alex@example.test\n<script>BAD</script>,invalid') })
-  await upload.getByRole('button', { name: 'Déposer le CSV privé' }).click()
+  await clickWorkspaceAction(page, upload.getByRole('button', { name: 'Déposer le CSV privé' }))
   expect(uploaded).toBe(false)
   const approve = async () => {
     const region = page.getByRole('region', { name: 'Confirmer l’action' })
     await expect(region).toContainText('Alpha')
-    await region.getByRole('button', { name: 'Confirmer et continuer' }).click()
+    await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' }))
   }
   await approve()
   const mapping = page.getByRole('form', { name: 'Correspondance des colonnes' })
   await mapping.getByLabel('E-mail de contact').selectOption('1')
-  await mapping.getByRole('button', { name: 'Prévisualiser sans créer' }).click(); await approve()
-  await expect(page.getByText('<script>BAD</script>', { exact: true })).toBeVisible()
-  await expect(page.getByText('Valeur invalide : E-mail de contact.')).toBeVisible()
+  await clickWorkspaceAction(page, mapping.getByRole('button', { name: 'Prévisualiser sans créer' })); await approve()
+  await expect(page.getByText('<script>BAD</script>', { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByText('Valeur invalide : E-mail de contact.').filter({ visible: true })).toBeVisible()
   expect(imported).toBe(false)
   const confirmation = page.getByRole('form', { name: 'Confirmer l’import' })
   await confirmation.getByLabel('Je confirme la création des lignes prêtes dans cette organisation.').check()
   await confirmation.getByLabel('J’ai vérifié les lignes refusées ou en doublon ; elles ne seront pas importées.').check()
-  await confirmation.getByRole('button', { name: 'Confirmer l’import' }).click(); await approve()
+  await clickWorkspaceAction(page, confirmation.getByRole('button', { name: 'Confirmer l’import' })); await approve()
   await expect(page.getByRole('button', { name: 'Confirmer l’import' })).toHaveCount(0)
   const downloaded = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Télécharger le rapport sans données privées' }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Télécharger le rapport sans données privées' }))
   expect((await downloaded).suggestedFilename()).toBe('people-import-report.csv')
-  for (const button of await page.getByRole('button', { name: 'Fermer la notification', exact: true }).all()) await button.click()
+  for (const button of await page.getByRole('button', { name: 'Fermer la notification', exact: true }).all()) await clickWorkspaceAction(page, button)
   const panel = page.getByRole('region', { name: 'Importer des personnes par CSV', exact: true })
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 })

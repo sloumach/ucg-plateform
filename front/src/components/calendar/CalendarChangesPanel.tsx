@@ -6,10 +6,11 @@ import { Button } from '../Button'
 import { Pagination } from '../data/Pagination'
 import { Alert } from '../feedback/Alert'
 import { usePartnershipList } from '../partnerships/usePartnershipList'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 
 type Props = { active: ActiveOrganization; root: string; disabled: boolean; onInvalid: () => void; activity?: string; timezone?: string; onClose?: () => void }
 export function CalendarChangesPanel({ active, root, disabled, onInvalid, activity, timezone, onClose }: Props) {
-  const [open, setOpen] = useState(Boolean(activity)), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen, isPage] = usePageDisclosure('notifications-planning', Boolean(activity)), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
   const permissions = active.context?.permissions ?? []
   const allowed = permissions.includes('calendar.read') && (!activity || permissions.includes('calendar.write'))
   const path = root + (activity ? '/activities/' + activity : '') + '/changes?page=' + page + '&per_page=10'
@@ -17,8 +18,8 @@ export function CalendarChangesPanel({ active, root, disabled, onInvalid, activi
   const zone = timezone ?? active.context!.timezone
   if (!allowed) return null
   return <section aria-label={text(activity ? 'history' : 'inbox')} className="ui-panel grid min-w-0 gap-3 p-3">
-    <h3 className="font-bold">{text(activity ? 'history' : 'inbox')}</h3>
-    <Button disabled={disabled} aria-expanded={open} onClick={() => { if (open && onClose) onClose(); else setOpen(!open) }}>{text(open ? 'close' : 'open')}</Button>
+    {!isPage && <h3 className="font-bold">{text(activity ? 'history' : 'inbox')}</h3>}
+    {!isPage && <Button disabled={disabled} aria-expanded={open} onClick={() => { if (open && onClose) onClose(); else setOpen(!open) }}>{text(open ? 'close' : 'open')}</Button>}
     {open && <>
       <p className="text-sm text-slate-400">{text(activity ? 'historyHint' : 'inboxHint')}</p>
       <Button disabled={disabled || loading} onClick={() => setRefresh((n) => n + 1)}>{text('refresh')}</Button>

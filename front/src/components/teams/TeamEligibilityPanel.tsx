@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
 import { useEffect, useState } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import { eligibilityPath, eligibilityText as text, type EligibilityRuleset, type EligibilityReport } from '../../api/teamEligibility'
@@ -45,7 +47,7 @@ export function TeamEligibilityRulesPanel({ active, team, disabled, onInvalid, o
   const manage = active.context!.permissions.includes('teams.manage')
   const mutation = usePeopleMutation<EligibilityRuleset>(active, () => { setCreate(false); setRefresh((value) => value + 1) }, onInvalid)
   const blocked = disabled || rules.loading || mutation.blocked
-  return <section aria-label={text('title')} className="ui-editor grid min-w-0 grid-cols-1 gap-3 p-4 [overflow-wrap:anywhere]">
+  return <section aria-label={text('title')} className="ui-editor grid min-w-0 grid-cols-1 gap-3 p-4 [overflow-wrap:anywhere]"><RecordScope scope="eligibilite" loading={rules.loading} disabled={blocked}>
     <h4 className="font-bold">{text('title')}</h4><p>{text('hint')}</p>
     <Button disabled={mutation.blocked} onClick={onClose}>{text('close')}</Button>
     {rules.loading && <p role="status">{text('loading')}</p>}
@@ -53,23 +55,23 @@ export function TeamEligibilityRulesPanel({ active, team, disabled, onInvalid, o
     <div hidden={create} className="grid min-w-0 gap-3">
     {manage && <Button variant="primary" className="justify-self-start" disabled={blocked} onClick={() => setCreate(true)}>{text('create')}</Button>}
     {rules.list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-    <ul className="ui-card-grid">{rules.list?.data.map((rule) => <li key={rule.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
-      <h5 className="font-bold [overflow-wrap:anywhere]">{rule.name} · {text(rule.status)}</h5>
+    <ul className="ui-card-grid">{rules.list?.data.map((rule) => <RecordCard key={rule.id} id={"card0:" + String(rule.id)} title={<>{rule.name} · {text(rule.status)}</>} preview={<><RecordTitle level={5} className="font-bold [overflow-wrap:anywhere]">{rule.name} · {text(rule.status)}</RecordTitle><p>{text('min_starters')} : {rule.min_starters} · {text('max_starters')} : {rule.max_starters} · {text('max_substitutes')} : {rule.max_substitutes}</p></>} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3" disabled={blocked}>
+      <RecordTitle level={5} className="font-bold [overflow-wrap:anywhere]">{rule.name} · {text(rule.status)}</RecordTitle>
       <p>{text('min_starters')} : {rule.min_starters} · {text('max_starters')} : {rule.max_starters} · {text('max_substitutes')} : {rule.max_substitutes}</p>
       <p className="[overflow-wrap:anywhere]">{text('platform')} : {rule.platform_key ?? text('noPlatform')} · {text('regions')} : {rule.allowed_regions.join(', ') || '—'} · {text('ranks')} : {rule.allowed_ranks.join(', ') || '—'}</p>
       <p>{text('min_age')} : {rule.min_age ?? '—'} · {text('max_age')} : {rule.max_age ?? '—'} · {text('days')} : {rule.observation_max_days}</p>
-      {rule.lock_at && <p>{text('lock')} : {new Date(rule.lock_at).toLocaleString('fr')}</p>}
+      {rule.lock_at && <p>{text('lock')} : {new Date(rule.lock_at).toLocaleString(getFormatLocale())}</p>}
       {manage && rule.status === 'active' && <form onSubmit={(event) => mutation.propose(event, text('archive') + ' ' + rule.name, path + '/' + rule.id, { version: rule.version, action: 'archive' }, true)}>
         <Button disabled={blocked} type="submit">{text('archive')}</Button>
       </form>}
-    </li>)}</ul>
+    </RecordCard>)}</ul>
     {rules.list && <Pagination currentPage={rules.list.meta.current_page} totalPages={rules.list.meta.last_page} disabled={blocked} onPageChange={rules.setPage} />}
     </div>
-    {create && manage && <WorkspaceEditor title={text('create')}>
+    {create && manage && <WorkspaceEditor title={text('create')} onClose={() => setCreate(false)} disabled={blocked}>
       <RulesForm active={active} team={team} disabled={blocked} errors={mutation.errors(path)} onInvalid={onInvalid}
         onSubmit={(event, body) => mutation.propose(event, text('create'), path, body)} onCancel={() => setCreate(false)} />
     </WorkspaceEditor>}
-  </section>
+  </RecordScope></section>
 }
 
 function RulesForm({ active, team, disabled, errors, onInvalid, onSubmit, onCancel }: {
@@ -161,14 +163,14 @@ export function LineupEligibilityPanel({ active, team, lineup, disabled, onInval
       {rules.list && <Pagination currentPage={rules.list.meta.current_page} totalPages={rules.list.meta.last_page} disabled={blocked} onPageChange={(next) => { setChoice(''); rules.setPage(next) }} />}
       <Button type="submit" disabled={blocked || !selected}>{text('bind')}</Button>
     </form>}
-    {lineup.ruleset_id && <p className="[overflow-wrap:anywhere]">{lineup.ruleset_name} {lineup.lock_at ? ' · ' + text('lock') + ' : ' + new Date(lineup.lock_at).toLocaleString('fr') : ''}</p>}
+    {lineup.ruleset_id && <p className="[overflow-wrap:anywhere]">{lineup.ruleset_name} {lineup.lock_at ? ' · ' + text('lock') + ' : ' + new Date(lineup.lock_at).toLocaleString(getFormatLocale()) : ''}</p>}
     {manage && lineup.ruleset_id && <form onSubmit={(event) => mutation.propose(event, text('evaluate'), path + '/eligibility', { version: lineup.version })}>
       <p>{text('previewHint')}</p><Button type="submit" disabled={blocked}>{text('evaluate')}</Button>
     </form>}
     {list?.data.length === 0 && <p>{text('noReports')}</p>}
     <ul className="ui-card-grid">{list?.data.map((report) => <li key={report.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
       <h6 className="font-bold">{text(report.stage)} · {text(report.status)}</h6>
-      <p>{new Date(report.evaluated_at).toLocaleString('fr')} · {report.actor_user_id}</p>
+      <p>{new Date(report.evaluated_at).toLocaleString(getFormatLocale())} · {report.actor_user_id}</p>
       <ul className="grid min-w-0 grid-cols-1 gap-2">{report.checks.map((check, index) => <li className="[overflow-wrap:anywhere]" key={index}>
         {text(check.status)} · {check.message}{check.person_id ? ' · ' + (lineup.entries.find((entry) => entry.person_id === check.person_id)?.pseudonym ?? check.person_id) : ''}
       </li>)}</ul>

@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react'
 import { t } from '../../i18n/fr'
+import { createPortal } from 'react-dom'
+import { useWorkspaceNotificationHost } from '../layout/workspaceDialogContext'
 import type { FeedbackTone } from './Alert'
 import {
   NotificationContext,
@@ -38,6 +40,7 @@ const toneMarkers: Record<FeedbackTone, string> = {
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<VisibleNotification[]>([])
   const nextId = useRef(1)
+  const dialogHost = useWorkspaceNotificationHost()
 
   const dismiss = useCallback((id: string) => {
     setNotifications((current) =>
@@ -76,12 +79,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({ dismiss, notify }), [dismiss, notify])
 
-  return (
-    <NotificationContext.Provider value={value}>
-      {children}
-      <div
+  const toasts = <div
         aria-label={t('notifications.regionLabel')}
-        className="pointer-events-none fixed top-4 right-4 z-50 grid w-[min(24rem,calc(100vw-2rem))] gap-3"
+        className={dialogHost ? 'pointer-events-none grid gap-3' : 'pointer-events-none fixed top-4 right-4 z-50 grid w-[min(24rem,calc(100vw-2rem))] gap-3'}
       >
         {notifications.map((notification) => (
           <NotificationToast
@@ -91,6 +91,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           />
         ))}
       </div>
+  return (
+    <NotificationContext.Provider value={value}>
+      {children}
+      {dialogHost ? createPortal(toasts, dialogHost) : toasts}
     </NotificationContext.Provider>
   )
 }

@@ -5,7 +5,98 @@
 
 ## Point de reprise
 
-- Dernière mise à jour : **21 novembre 2026**.
+- Dernière mise à jour : **11 décembre 2026**.
+- **Choix explicite des participants d’un match — 11/12.** Le formulaire
+  remplace « Nature du participant » par trois sélections simultanées :
+  « Nos équipes », « Adversaires externes » et « Joueurs de l’organisation »,
+  chacune avec son bouton d’ajout. Le jeu du match est placé juste au-dessus ;
+  sans jeu, les choix restent visibles, désactivés et accompagnés d’une
+  explication, sans appel aux références des participants. Les listes vides
+  et erreurs ont un affichage distinct, notamment pour les adversaires
+  indisponibles. Les participants ajoutés sont regroupés dans un récapitulatif
+  avec retrait individuel. Ajout de notre équipe et de l’adversaire sans changer
+  de type ; pagination, limites, prévention des doublons, permissions et
+  charge utile d’API conservées. Aucun changement de règle métier ou de base.
+  Validation : **54 tests unitaires des matchs et 3 parcours Playwright réussis**,
+  lint et build validés. Contrôles entre 320 et 1440 px, jeu absent puis choisi,
+  changement de jeu, listes vides, ajout de deux côtés et parcours de lobby et
+  compositions existants. Captures dans `front/reports/match-participants`
+  (ignoré par Git), API simulées sans écriture métier.
+- **Sélecteurs du calendrier sans doublon — 11/12.** Les participants et les
+  ressources d’une activité utilisent une seule grille de cases à cocher.
+  Suppression de la seconde liste de sélection avec ses boutons « Retirer ».
+  Une personne ou ressource sélectionnée apparaît une seule fois ; décocher
+  la retire. Les sélections provenant d’autres pages restent visibles et
+  modifiables. Grille de 1 à 3 colonnes avec hauteur bornée, mise en évidence
+  des choix cochés et navigation clavier conservée. Les limites de 50 personnes
+  et 20 ressources, les verrouillages et les identifiants envoyés restent
+  inchangés ; les ressources archivées ou indisponibles restent retirables.
+  Validation : **50 tests unitaires du calendrier et 4 parcours Playwright
+  réussis**, lint et build validés. Recette avec 7 joueurs sélectionnés et
+  contrôles entre 320 et 1440 px. Captures dans
+  `front/reports/calendar-pickers` (ignoré par Git), API simulées sans écriture
+  métier ; serveur de développement Docker rétabli.
+- **Cartes cliquables et pages de détail — 11/12.** Les 52 listes de cartes
+  concernées dans 44 composants affichent un aperçu compact ; le clic ouvre la
+  fiche contenant les informations complètes et les actions. Harmonisation des
+  équipes, calendriers, matchs, compétitions, académie, contrats et documents,
+  partenariats, statistiques, communications, médias et accès d’organisation.
+  Les sélections multiples utiles restent dans les listes. Les formulaires et
+  confirmations conservent leurs modales ; les sous-fiches consultées dans une
+  fenêtre utilisent une navigation locale avec retour à leur liste.
+  `RecordScope`, `RecordCard` et `RecordTitle` centralisent ce comportement.
+  Les fiches principales ont une URL, restaurent les paramètres de liste pour
+  les liens directs et conservent pagination, filtres, focus et position au
+  retour. Les identifiants de fiche restent stables après modification.
+  Une référence absente affiche un état indisponible sans les actions d’un
+  autre élément. Les changements de rubrique quittent la fiche ; les vues de
+  communication effacent également une ancienne sélection. Les éditeurs et
+  retours restent verrouillés pendant les opérations ; une confirmation de
+  contexte devenue obsolète après navigation ne déclenche pas l’écriture.
+  Aucun changement d’API, de permission, de règle métier ou de base de données.
+  Validation : **590 tests frontend et 64 parcours Playwright réussis**, lint
+  sans avertissement et build validés. Recette sur le build de production local, API métier simulées,
+  contrôles spécifiques entre 320 et 1440 px, actualisation des liens depuis la
+  deuxième page, fenêtres imbriquées, lecture seule et retour navigateur.
+  Serveur de développement Docker rétabli. Captures dans
+  `front/reports/record-pages` (ignoré par Git).
+- **Fiches et formulaires en fenêtres dédiées — 11/12.** Les fiches joueur,
+  effectifs, compositions, historiques et éditeurs métier utilisent désormais
+  des fenêtres natives avec titre, fermeture en en-tête et défilement interne.
+  Présentation centrée sur bureau et pleine hauteur sur mobile. Les listes et
+  filtres restent en arrière-plan ; fermeture avec retour au bouton et à la
+  position de consultation. Les boutons des grilles ont une largeur adaptée au
+  libellé, notamment les actions d’effectif et d’appartenance.
+  Le composant partagé `WorkspaceEditor` gère les fenêtres imbriquées et le
+  verrouillage pendant les confirmations/mutations. Les confirmations, erreurs
+  et notifications restent visibles et utilisables dans la fenêtre active.
+  Les convocations contextuelles et les modules à accès limité suivent aussi
+  cette présentation ; les pages principales gardent leur affichage direct.
+  Échap ne ferme que la fenêtre concernée. Aucun changement d’API ou de règle
+  métier, aucune écriture en base pendant cette recette (API simulées).
+  Validation : **578 tests frontend et 60 parcours Playwright réussis**, lint
+  sans avertissement et build validés. Recette complète sur le build de
+  production local ; serveur de développement Docker rétabli ensuite.
+  Contrôles spécifiques fiche joueur / effectif / appartenance entre 320 et
+  1440 px, focus, défilement, confirmations et fenêtres imbriquées. Captures dans
+  `front/reports/editor-windows` (ignoré par Git).
+- **Navigation et layout unifiés — 11/12.** L’espace connecté utilise une seule
+  barre latérale avec des accès directs regroupés par domaine, un en-tête avec
+  organisation, recherche de pages et profil, et un menu déroulant latéral sur
+  mobile. Les menus horizontaux d’organisation et d’outils sont supprimés de
+  l’application ; les pages principales affichent leur contenu directement.
+  Convocations, notifications de planning, flux ICS et ressources disposent de
+  liens directs. Les fiches équipe conservent une navigation locale effectif /
+  compositions. La même structure couvre les organisations, catalogues, clients
+  et compte, selon les permissions existantes ; aucun changement métier/API.
+  Les pages d’organisation masquées ne montent pas leurs panneaux de contenu.
+  Validation : **570 tests frontend et 58 parcours Playwright réussis**, lint
+  sans avertissement et build de production validés. Contrôles entre 320 et
+  1920 px, recherche clavier, retour arrière, révocation des droits, profils
+  joueur/coach/superadmin et navigation mobile. API métier simulées, aucune
+  écriture en base. Captures dans `front/reports/layout` (ignoré par Git).
+  Un ancien serveur Vite Windows IPv6 a été arrêté : le frontend Docker est
+  désormais l’unique serveur sur le port 5173, évitant les modules périmés.
 - **Grilles de cartes — 21/11.** Listes de rôles, affectations, membres, équipes,
   jeux et autres cartes métier harmonisées selon la largeur réelle du panneau :
   jusqu’à trois colonnes pour les cartes compactes, deux pour les cartes denses,

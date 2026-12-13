@@ -1,3 +1,7 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useState } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import type { CalendarActivity } from '../../api/calendar'
@@ -15,7 +19,7 @@ import { t } from '../../i18n/fr'
 
 type Props = { active: ActiveOrganization; root: string; disabled: boolean; onInvalid: () => void; activity?: CalendarActivity }
 export function CalendarInvitationsPanel({ active, root, disabled, onInvalid, activity }: Props) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0), [history, setHistory] = useState<string | null>(null)
+  const [open, setOpen, isPage] = usePageDisclosure('convocations'), [page, setPage] = useRecordListState("convocations", "page", 1), [refresh, setRefresh] = useState(0), [history, setHistory] = useState<string | null>(null)
   const [answering, setAnswering] = useState<string | null>(null)
   const permissions = active.context?.permissions ?? []
   const canManage = permissions.includes('calendar.write') && permissions.includes('calendar.invitations.manage')
@@ -28,8 +32,8 @@ export function CalendarInvitationsPanel({ active, root, disabled, onInvalid, ac
   const currentIssued = list?.data.some((item) => item.activity_version === activity?.version)
   return <section aria-label={activity ? text('management') : text('inbox')} className="ui-panel grid min-w-0 gap-3 p-3">
     <h3 className="font-bold">{activity ? text('management') : text('inbox')}</h3>
-    <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setHistory(null); setAnswering(null) }}>{text(open ? 'close' : 'open')}</Button>
-    {open && <>
+    {!isPage && <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setHistory(null); setAnswering(null) }}>{text(open ? 'close' : 'open')}</Button>}
+    {open && <WorkspaceEditor modal={!isPage} title={activity ? text('management') : text('inbox')} onClose={() => { setOpen(!open); setHistory(null); setAnswering(null) }} disabled={blocked}><RecordScope scope="convocations:context0" loading={loading} disabled={blocked}><>
       <p className="text-sm text-slate-400">{text('hint')}</p>
       {mutation.feedback}
       {list?.calendar_invitations?.delivery_enabled === false && <Alert tone="warning" title={text('deliveryDisabled')} />}
@@ -54,15 +58,15 @@ export function CalendarInvitationsPanel({ active, root, disabled, onInvalid, ac
       </form>}
       {currentIssued && activity && <p className="text-sm text-slate-400">{text('issuedHint')}</p>}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ol className="ui-card-grid">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
-        <h4 className="font-bold [overflow-wrap:anywhere]">{item.title}</h4>
+      <ol className="ui-card-grid">{list?.data.map((item) => <RecordCard key={item.id} id={"card0:" + String(item.id)} title={<>{item.title}</>} preview={<><RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{item.title}</RecordTitle>{activity && <p className="[overflow-wrap:anywhere]">{item.person_label ?? text('unknownPerson')}</p>}</>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+        <RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{item.title}</RecordTitle>
         {activity && <p className="[overflow-wrap:anywhere]">{item.person_label ?? text('unknownPerson')}</p>}
         <p className="[overflow-wrap:anywhere]">{text('activityTime')} : {calendarDate(item.starts_at, timezone)}</p>
         <p className="[overflow-wrap:anywhere]">{text('deadline')} : {calendarDate(item.response_deadline, timezone)}</p>
         <p>{text('response')} : {text(item.response)}</p>
         <p>{!item.current ? text('obsolete') : item.expired ? text('expired') : item.blocked_reason ? text(item.blocked_reason) : item.sent_at ? text('delivered') : text('queued')}</p>
         <p>{text('deliveries')} : {item.delivery_count}</p>
-        {item.can_respond && canRespond && (answering === item.id ? <form aria-label={text('answer')} className="ui-editor grid min-w-0 gap-3 p-3" onSubmit={(event) => {
+        {item.can_respond && canRespond && (answering === item.id ? <WorkspaceEditor title={text('answer')} onClose={() => setAnswering(null)} disabled={blocked}><form aria-label={text('answer')} className="ui-editor grid min-w-0 gap-3 p-3" onSubmit={(event) => {
           const data = new FormData(event.currentTarget)
           mutation.propose(event, text('answer'), root + '/invitations/' + item.id, { version: item.version, response: data.get('response') }, true)
         }}>
@@ -73,12 +77,12 @@ export function CalendarInvitationsPanel({ active, root, disabled, onInvalid, ac
             <Button type="submit" variant="primary" disabled={blocked}>{text('answer')}</Button>
             <Button disabled={blocked} onClick={() => setAnswering(null)}>{t('tenant.cancel')}</Button>
           </div>
-        </form> : <Button className="justify-self-start" disabled={blocked} onClick={() => { setHistory(null); setAnswering(item.id) }}>{text('openAnswer')}</Button>)}
+        </form></WorkspaceEditor> : <Button className="justify-self-start" disabled={blocked} onClick={() => { setHistory(null); setAnswering(item.id) }}>{text('openAnswer')}</Button>)}
         <Button className="justify-self-start" disabled={blocked} onClick={() => { setAnswering(null); setHistory(history === item.id ? null : item.id) }}>{text('history')}</Button>
         {history === item.id && <InvitationHistory key={item.id} {...{ active, root, timezone, onInvalid }} id={item.id} disabled={blocked} />}
-      </li>)}</ol>
+      </RecordCard>)}</ol>
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked || loading} onPageChange={(value) => { setPage(value); setHistory(null); setAnswering(null) }} />}
-    </>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 function InvitationHistory({ active, root, timezone, onInvalid, id, disabled }: { active: ActiveOrganization; root: string; timezone: string; onInvalid: () => void; id: string; disabled: boolean }) {

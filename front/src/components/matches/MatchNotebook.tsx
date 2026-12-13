@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { t as workspaceText } from '../../i18n/fr'
 import { useId, useState, type FormEvent } from 'react'
 import type { ActiveOrganization, Page } from '../../api/tenancy'
 import { notebookKinds, matchText as text, type MatchRecord, type MatchNotebookEntry, type MatchNotebookPage, type NotebookAudience } from '../../api/matches'
@@ -14,7 +17,7 @@ import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 type Props = { active: ActiveOrganization; item: MatchRecord; root: string; management: boolean; disabled: boolean;
   onInvalid: () => void; onClose: () => void }
 export function MatchNotebook({ active, item, root, management, disabled, onInvalid, onClose }: Props) {
-  const [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [page, setPage] = useRecordListState("carnet-match", "page", 1), [refresh, setRefresh] = useState(0)
   const [filter, setFilter] = useState({ audience: '', kind: '' })
   const [editor, setEditor] = useState<MatchNotebookEntry | 'new' | null>(null), [history, setHistory] = useState<MatchNotebookEntry | null>(null)
   const path = root + '/' + item.id + '/notebook'
@@ -25,7 +28,7 @@ export function MatchNotebook({ active, item, root, management, disabled, onInva
   const permissions = active.context?.permissions ?? []
   const readable: NotebookAudience[] = ['shared', ...(permissions.includes('sports.notes.read') ? ['internal' as const] : []), ...(permissions.includes('sports.strategies.read') ? ['strategy' as const] : [])]
   const editPath = editor && editor !== 'new' ? path + '/' + editor.entry_id : path
-  return <section aria-label={text('notebook.title')} className="ui-editor grid min-w-0 gap-3 p-3">
+  return <section aria-label={text('notebook.title')} className="ui-editor grid min-w-0 gap-3 p-3"><RecordScope scope="carnet-match" loading={loading} disabled={blocked}>
     <h3 className="font-bold [overflow-wrap:anywhere]">{text('notebook.title')} · {item.title}</h3>
     <p className="text-sm text-slate-400">{text('notebook.hint')}</p>
     <Button disabled={blocked} onClick={onClose}>{text('notebook.close')}</Button>
@@ -40,24 +43,24 @@ export function MatchNotebook({ active, item, root, management, disabled, onInva
     </form>
     {loading && <p role="status">{text('loading')}</p>}
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
-    <div hidden={editor !== null} className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4">
       {writable.length > 0 && <Button disabled={blocked} onClick={() => { setEditor('new'); setHistory(null) }}>{text('notebook.create')}</Button>}
       {list?.data.length === 0 && <p>{text('notebook.empty')}</p>}
-      <ol className="grid min-w-0 gap-3">{list?.data.map((entry) => <li key={entry.entry_id} className="ui-card grid min-w-0 gap-2 p-3">
+      <ol className="grid min-w-0 gap-3">{list?.data.map((entry) => <RecordCard key={entry.entry_id} id={"card0:" + String(entry.entry_id)} title={entry.title} preview={<><RecordTitle className="text-lg font-bold wrap-anywhere">{entry.title}</RecordTitle></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
         <NotebookContent entry={entry} zone={active.context!.timezone} />
         <div className="flex flex-wrap gap-3">
           {writable.includes(entry.audience) && <Button disabled={blocked} onClick={() => { setEditor(entry); setHistory(null) }}>{text('notebook.edit')}</Button>}
           <Button disabled={blocked} onClick={() => { setHistory(entry); setEditor(null) }}>{text('notebook.history')}</Button>
         </div>
-      </li>)}</ol>
+      </RecordCard>)}</ol>
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked || loading} onPageChange={(next) => { setPage(next); setEditor(null); setHistory(null) }} />}
     </div>
-    {editor && writable.length > 0 && (editor === 'new' || writable.includes(editor.audience)) && <WorkspaceEditor title={editor === 'new' ? text('notebook.create') : text('notebook.edit')}>
+    {editor && writable.length > 0 && (editor === 'new' || writable.includes(editor.audience)) && <WorkspaceEditor title={editor === 'new' ? text('notebook.create') : text('notebook.edit')} onClose={() => setEditor(null)} disabled={blocked}>
       <NotebookForm key={editor === 'new' ? 'new' : editor.version} item={editor === 'new' ? null : editor}
       writable={writable} disabled={blocked} errors={mutation.errors(editPath)} onCancel={() => setEditor(null)} onSubmit={(event, body) => mutation.propose(event, text('notebook.save'), editPath, body, editor !== 'new')} />
     </WorkspaceEditor>}
-    {history && <NotebookHistory key={history.entry_id} {...{ active, management, disabled: blocked, onInvalid }} path={path + '/' + history.entry_id + '/history'} onClose={() => setHistory(null)} />}
-  </section>
+    {history && <WorkspaceEditor title={workspaceText('workspace.history')} onClose={() => setHistory(null)} disabled={blocked}><NotebookHistory key={history.entry_id} {...{ active, management, disabled: blocked, onInvalid }} path={path + '/' + history.entry_id + '/history'} onClose={() => setHistory(null)} /></WorkspaceEditor>}
+  </RecordScope></section>
 }
 
 function safeVod(value: string | null) {
@@ -66,7 +69,7 @@ function safeVod(value: string | null) {
 function NotebookContent({ entry, zone }: { entry: MatchNotebookEntry; zone: string }) {
   const vod = safeVod(entry.vod_url)
   return <>
-    <h4 className="font-bold [overflow-wrap:anywhere]">{entry.title}</h4>
+    <RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{entry.title}</RecordTitle>
     <p>{text('notebook.kind.' + entry.kind)} · {text('notebook.audience.' + entry.audience)} · v{entry.number}</p>
     <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.body}</p>
     {entry.kind === 'vod' && <><p className="text-sm text-slate-400">{text('notebook.vodHint')}</p>{vod && <a className="break-all text-cyan-300 underline" href={vod} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{text('notebook.openVod')}</a>}

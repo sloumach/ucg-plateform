@@ -79,7 +79,8 @@ describe('choix de jeux par organisation', () => {
     await user.click(within(form).getByRole('button', { name: 'Enregistrer les choix du jeu' }))
     await user.click(screen.getByRole('button', { name: 'Confirmer et continuer' }))
     await waitFor(() => expect(invalid).toHaveBeenCalledTimes(1))
-    expect(within(screen.getByRole('region', { name: 'Jeux de l’organisation' })).getByRole('alert')).toHaveTextContent('Catalogue modifié.')
+    expect(screen.getByRole('dialog', { name: 'VALORANT' })).toHaveTextContent('Catalogue modifié.')
+    expect(screen.getByRole('button', { name: 'Fermer la notification' })).toBeVisible()
     expect(request.mock.calls.filter(([, options]) => options?.method === 'PATCH')).toHaveLength(1)
   })
   it('ignore une réponse retardée après changement d’organisation', async () => {

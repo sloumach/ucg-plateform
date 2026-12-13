@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../../i18n/language'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useState } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import { isAbortError } from '../../api/errors'
@@ -12,13 +14,13 @@ import { usePeopleMutation } from '../people/usePeopleMutation'
 
 type Props = { active: ActiveOrganization; root: string; disabled: boolean; onInvalid: () => void }
 export function CalendarFeedPanel(props: Props) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, isPage] = usePageDisclosure('flux-calendrier')
   const permissions = props.active.context?.permissions ?? []
   if (!permissions.includes('calendar.read') || !permissions.includes('calendar.export')) return null
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-3 p-3">
     <h3 className="font-bold">{text('title')}</h3>
     <p className="text-sm text-slate-400">{text('hint')}</p>
-    <Button disabled={props.disabled} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'close' : 'open')}</Button>
+    {!isPage && <Button disabled={props.disabled} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'close' : 'open')}</Button>}
     {open && <CalendarFeedEditor key={props.active.context!.organization_id + ':' + props.active.revision} {...props} />}
   </section>
 }
@@ -49,7 +51,7 @@ function CalendarFeedEditor({ active, root, disabled, onInvalid }: Props) {
     {mutation.feedback}
     {!loading && !error && <>
       <p>{feed ? text(feed.status) : text('none')}</p>
-      {feed && <p className="text-sm [overflow-wrap:anywhere]">{text('expires')} : {new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(feed.expires_at))} UTC</p>}
+      {feed && <p className="text-sm [overflow-wrap:anywhere]">{text('expires')} : {new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(feed.expires_at))} UTC</p>}
       <p className="text-sm text-amber-200">{text('warning')}</p>
       <form key={feed?.version ?? 'new'} aria-label={text('form')} className="grid min-w-0 gap-3 sm:grid-cols-3" onSubmit={(event) => {
         const values = new FormData(event.currentTarget)

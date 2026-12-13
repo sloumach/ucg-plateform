@@ -1,3 +1,8 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceFeedback } from '../layout/WorkspaceFeedback'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -100,12 +105,13 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [scopeType, setScopeType] = useState<ScopeType>('organization')
-  const [rolePage, setRolePage] = useState(1)
-  const [assignmentPage, setAssignmentPage] = useState(1)
+  const [rolePage, setRolePage] = useRecordListState("roles-acces", "rolePage", 1)
+  const [assignmentPage, setAssignmentPage] = useRecordListState("roles-acces", "assignmentPage", 1)
   const [memberRequired, setMemberRequired] = useState(false)
   const [editing, setEditing] = useState<OrganizationRole | null | undefined>(undefined)
   const [assignmentEditor, setAssignmentEditor] = useState<string | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
+  const [feedbackForm, setFeedbackForm] = useState<HTMLFormElement | null>(null)
   const generation = useRef(0)
   const readController = useRef<AbortController | null>(null)
   const alive = useRef(true)
@@ -157,6 +163,8 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
 
   function propose(event: FormEvent<HTMLFormElement>, label: string, path: string, method: 'POST' | 'PUT', body: Record<string, unknown>, memberLabel?: string) {
     event.preventDefault(); setError(null); setErrorTarget(null)
+    setFeedbackForm(event.currentTarget)
+    returnFocus.current = event.currentTarget.querySelector('button[type="submit"]')
     const target = memberLabel ?? (typeof body.name === 'string' ? body.name : body.user_id ? t('tenant.account', { id: body.user_id as number }) : '')
     setPending({ label: target ? label + ' — ' + target : label, path, method, body, form: event.currentTarget })
   }
@@ -216,7 +224,7 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
     panelHeading.current?.focus()
   }
 
-  return <section aria-labelledby={'roles-title-' + orgId} className="ui-panel grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-5">
+  return <section aria-labelledby={'roles-title-' + orgId} className="ui-panel grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-5"><RecordScope scope="roles-acces" loading={loading} disabled={disabled}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 id={'roles-title-' + orgId} ref={panelHeading} tabIndex={-1} className="text-xl font-bold">{title}</h3>
       <div className="flex flex-wrap gap-2">
@@ -225,39 +233,39 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
       </div>
     </div>
     {!showingRoles && <p className="text-slate-400">{t('roles.description')}</p>}
-    {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
+    {error && <WorkspaceFeedback form={feedbackForm}><Alert tone="error" title={error.message} requestId={error.requestId} /></WorkspaceFeedback>}
     {loading && <AsyncState variant="loading" title={t('roles.loading')} />}
-    {pending && <div ref={confirmRegion} tabIndex={-1} role="region" aria-label={t('tenant.confirmTitle')} className="ui-confirmation grid min-w-0 gap-3">
+    <WorkspaceFeedback form={feedbackForm} title={t('tenant.confirmTitle')} onClose={pending ? () => setPending(null) : undefined} disabled={busy}>{pending && <div ref={confirmRegion} tabIndex={-1} role="region" aria-label={t('tenant.confirmTitle')} className="ui-confirmation grid min-w-0 gap-3">
       <p>{t('tenant.confirmMessage', { action: pending.label, name: context.name })}</p>
       <Button isLoading={busy} loadingLabel={t('tenant.busy')} onClick={() => void save()}>{t('tenant.confirm')}</Button>
       <Button disabled={busy} onClick={cancel}>{t('tenant.cancel')}</Button>
-    </div>}
+    </div>}</WorkspaceFeedback>
     {showingRoles && data && <>
       {editing === undefined && data.catalogue?.can_manage && <Button variant="primary" className="justify-self-start" disabled={disabled} onClick={() => setEditing(null)}>{t('roles.create')}</Button>}
       {editing !== undefined && data.catalogue?.can_manage && <>
         <h4 ref={editorHeading} tabIndex={-1} className="scroll-mt-28 font-semibold">{editing ? t('roles.edit', { name: editing.name }) : t('roles.create')}</h4>
-        <RoleEditor key={editing?.id ?? 'new'} role={editing} catalogue={data.catalogue} disabled={disabled}
-          errors={errorTarget?.includes('/roles') ? error?.fieldErrors ?? {} : {}} onCancel={closeRole} onSubmit={(event, body) => propose(event, t('roles.saveRole'), 'tenants/' + orgId + '/roles' + (editing ? '/' + editing.id : ''), editing ? 'PUT' : 'POST', body)} />
+        <WorkspaceEditor title={editing ? t('roles.edit', { name: editing.name }) : t('roles.create')} onClose={closeRole} disabled={disabled}><RoleEditor key={editing?.id ?? 'new'} role={editing} catalogue={data.catalogue} disabled={disabled}
+          errors={errorTarget?.includes('/roles') ? error?.fieldErrors ?? {} : {}} onCancel={closeRole} onSubmit={(event, body) => propose(event, t('roles.saveRole'), 'tenants/' + orgId + '/roles' + (editing ? '/' + editing.id : ''), editing ? 'PUT' : 'POST', body)} /></WorkspaceEditor>
       </>}
       {editing === undefined && data.roles && <>
         <h4 className="font-semibold">{t('roles.catalogue')}</h4>
         {data.roles.data.length === 0 && <p>{t('roles.noRoles')}</p>}
         <div className="ui-card-grid">
-          {data.roles.data.map((role) => <div key={role.id} className="ui-card grid gap-2 p-4">
-            <p className="font-semibold">{role.name} · {t(role.active ? 'roles.active' : 'roles.inactive')}</p>
+          {data.roles.data.map((role) => <RecordCard key={role.id} id={"card0:" + String(role.id)} title={<>{role.name} · {t(role.active ? 'roles.active' : 'roles.inactive')}</>} preview={<><RecordTitle level={0} className="font-semibold">{role.name} · {t(role.active ? 'roles.active' : 'roles.inactive')}</RecordTitle>{role.privileged && <p className="text-sm text-amber-200">{t('roles.mfaRequired')}</p>}</>} as="div" className="ui-card grid gap-2 p-4" disabled={disabled}>
+            <RecordTitle level={0} className="font-semibold">{role.name} · {t(role.active ? 'roles.active' : 'roles.inactive')}</RecordTitle>
             <details className="text-sm text-muted">
               <summary className="w-fit cursor-pointer py-1 font-medium text-cyan-100">{t('roles.permissionDetails', { count: role.permissions.length })}</summary>
               <p className="mt-1">{role.permissions.map(permissionName).join(', ')}</p>
             </details>
             {role.privileged && <p className="text-sm text-amber-200">{t('roles.mfaRequired')}</p>}
             {data.catalogue?.can_manage && <Button disabled={disabled} onClick={() => setEditing(role)}>{t('roles.edit', { name: role.name })}</Button>}
-          </div>)}
+          </RecordCard>)}
         </div>
         <Pagination currentPage={data.roles.meta.current_page} totalPages={data.roles.meta.last_page} disabled={disabled} onPageChange={(page) => { setEditing(undefined); setRolePage(page) }} />
       </>}
     </>}
     {assignments && <>
-      {canAssign && assignmentEditor === 'new' && data.roles && data.catalogue && <form noValidate aria-label={t('roles.assign')} className="ui-editor grid min-w-0 grid-cols-1 items-start gap-3 p-3 sm:p-4 md:grid-cols-2" onSubmit={(event) => {
+      {canAssign && assignmentEditor === 'new' && data.roles && data.catalogue && <WorkspaceEditor title={t('roles.assign')} onClose={closeAssignment} disabled={disabled}><form noValidate aria-label={t('roles.assign')} className="ui-editor grid min-w-0 grid-cols-1 items-start gap-3 p-3 sm:p-4 md:grid-cols-2" onSubmit={(event) => {
         event.preventDefault()
         if (disabled) return
         const member = event.currentTarget.querySelector<HTMLInputElement>('input[name="user_id"]:checked, input[name="user_id"][type="hidden"]')
@@ -295,8 +303,8 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
           <Button type="submit" variant="primary" disabled={disabled}>{t('roles.assign')}</Button>
           <Button disabled={disabled} onClick={closeAssignment}>{t('tenant.cancel')}</Button>
         </div>
-      </form>}
-      {canAssign && editedAssignment && editedAssignment.status !== 'revoked' && <form key={editedAssignment.id} noValidate className="ui-editor grid min-w-0 grid-cols-1 items-start gap-3 p-3 sm:p-4 md:grid-cols-2" aria-label={assignmentLabel(editedAssignment)}
+      </form></WorkspaceEditor>}
+      {canAssign && editedAssignment && editedAssignment.status !== 'revoked' && <WorkspaceEditor title={assignmentLabel(editedAssignment)} onClose={closeAssignment} disabled={disabled}><form key={editedAssignment.id} noValidate className="ui-editor grid min-w-0 grid-cols-1 items-start gap-3 p-3 sm:p-4 md:grid-cols-2" aria-label={assignmentLabel(editedAssignment)}
         onSubmit={(event) => {
           const form = new FormData(event.currentTarget)
           propose(event, t('roles.saveAssignment'), assignmentsPath + '/' + editedAssignment.id, 'PUT', {
@@ -315,23 +323,27 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
           <Button type="submit" variant="primary" disabled={disabled}>{t('roles.saveAssignment')}</Button>
           <Button disabled={disabled} onClick={closeAssignment}>{t('tenant.cancel')}</Button>
         </div>
-      </form>}
+      </form></WorkspaceEditor>}
       {!assignmentEditor && <>
         {assignments.data.length === 0 && <p className="ui-state">{t('roles.noAssignments')}</p>}
         {assignments.data.length > 0 && <ul className="ui-card-grid">
-          {assignments.data.map((assignment) => <li key={assignment.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
-            <div className="grid min-w-0 gap-1">
-              <p className="font-semibold">{assignment.role_name} · {t('tenant.account', { id: assignment.user_id })} · {t('tenant.status.' + assignment.status as Parameters<typeof t>[0])}</p>
+          {assignments.data.map((assignment) => <RecordCard key={assignment.id} id={"card1:" + String(assignment.id)} title={<>{assignment.role_name} · {t('tenant.account', { id: assignment.user_id })} · {t('tenant.status.' + assignment.status as Parameters<typeof t>[0])}</>} preview={<><div className="grid min-w-0 gap-1">
+              <RecordTitle level={0} className="font-semibold">{assignment.role_name} · {t('tenant.account', { id: assignment.user_id })} · {t('tenant.status.' + assignment.status as Parameters<typeof t>[0])}</RecordTitle>
               <p className="text-sm text-muted">{scopeName(assignment.scope_type)}{assignment.scope_type !== 'organization' && ` · ${assignment.scope_id}`}</p>
-              <p className="text-sm text-muted">{t(assignment.ends_at ? 'tenant.until' : 'tenant.since', { start: new Date(assignment.starts_at).toLocaleString('fr'), end: assignment.ends_at ? new Date(assignment.ends_at).toLocaleString('fr') : '' })}</p>
+              <p className="text-sm text-muted">{t(assignment.ends_at ? 'tenant.until' : 'tenant.since', { start: new Date(assignment.starts_at).toLocaleString(getFormatLocale()), end: assignment.ends_at ? new Date(assignment.ends_at).toLocaleString(getFormatLocale()) : '' })}</p>
+            </div></>} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4" disabled={disabled}>
+            <div className="grid min-w-0 gap-1">
+              <RecordTitle level={0} className="font-semibold">{assignment.role_name} · {t('tenant.account', { id: assignment.user_id })} · {t('tenant.status.' + assignment.status as Parameters<typeof t>[0])}</RecordTitle>
+              <p className="text-sm text-muted">{scopeName(assignment.scope_type)}{assignment.scope_type !== 'organization' && ` · ${assignment.scope_id}`}</p>
+              <p className="text-sm text-muted">{t(assignment.ends_at ? 'tenant.until' : 'tenant.since', { start: new Date(assignment.starts_at).toLocaleString(getFormatLocale()), end: assignment.ends_at ? new Date(assignment.ends_at).toLocaleString(getFormatLocale()) : '' })}</p>
             </div>
             {canAssign && assignment.status !== 'revoked' && <Button disabled={disabled} aria-label={t('roles.editAssignmentFor', { name: assignment.role_name, id: assignment.user_id })} onClick={() => openAssignment(assignment.id)}>{t('roles.editAssignment')}</Button>}
-          </li>)}
+          </RecordCard>)}
         </ul>}
         <Pagination currentPage={assignments.meta.current_page} totalPages={assignments.meta.last_page} disabled={disabled} onPageChange={setAssignmentPage} />
       </>}
     </>}
-  </section>
+  </RecordScope></section>
 }
 
 function assignmentLabel(assignment: RoleAssignment) {

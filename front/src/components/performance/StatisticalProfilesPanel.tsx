@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../../i18n/language'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -64,7 +66,7 @@ function Profiles({ active, disabled, onInvalid }: Props) {
   const month = today.slice(0, 8) + '01'
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
     <h2 className="font-bold">{text('title')}</h2><Button disabled={disabled} aria-expanded={open} onClick={() => { setOpen(!open); setQuery(null); setLoaded(null) }}>{text(open ? 'close' : 'open')}</Button>
-    {open && <><p>{text('hint')}</p>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => { setOpen(!open); setQuery(null); setLoaded(null) }} disabled={disabled}><><p>{text('hint')}</p>
       <form aria-label={text('filters')} onSubmit={submit} onChange={() => { setQuery(null); setLoaded(null) }} className="grid min-w-0 gap-3">
         <SelectField name="profile_metric" title={text('metric')} value={metric?.id ?? ''} disabled={blocked || metrics.loading} required onChange={(id) => { setMetric(metrics.list?.data.find((entry) => entry.id === id) ?? null); setMode(''); setRole(''); setRelease('') }}>
           <option value="">—</option>{metric && !metrics.list?.data.some((row) => row.id === metric.id) && <option value={metric.id}>{metric.code}</option>}
@@ -117,7 +119,7 @@ function Profiles({ active, disabled, onInvalid }: Props) {
           </article>)}<Pagination currentPage={data.comparison.meta.current_page} totalPages={data.comparison.meta.last_page} disabled={blocked} onPageChange={(value) => page('page', value)} />
         </section>}
       </section>}
-    </>}
+    </></WorkspaceEditor>}
   </section>
 }
 function Group({ group }: { group: ProfileGroup }) {
@@ -130,7 +132,7 @@ function Group({ group }: { group: ProfileGroup }) {
 function Context({ context, labels }: { context: ProfileContext; labels: ProfileContext }) {
   return <dl className="grid min-w-0 gap-1">{Object.entries(context).map(([key, value]) => <div key={key} className="min-w-0 [overflow-wrap:anywhere]"><dt className="inline font-medium">{text(key)} : </dt><dd className="inline">{key === 'source_kind' && value ? observationText(value) : labels[key] ?? value ?? text('unknown')}</dd></div>)}</dl>
 }
-function date(value: string | null) { return value ? new Date(value).toLocaleString('fr-FR') : text('unknown') }
+function date(value: string | null) { return value ? new Date(value).toLocaleString(getFormatLocale()) : text('unknown') }
 function MetricVersion({ active, metric, onInvalid, disabled, onChange }: { active: ActiveOrganization; metric: MetricDefinition; onInvalid: () => void; disabled: boolean; onChange: (row: MetricDefinition) => void }) {
   const [page, setPage] = useState(1)
   const history = usePartnershipList<MetricDefinition>('metric-catalogue/' + metric.id + '/history?per_page=10&page=' + page, active, true, onInvalid)

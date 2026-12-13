@@ -48,6 +48,24 @@ class ApiErrorResponseTest extends TestCase
         $response->assertJsonPath('message', 'Vous n’êtes pas autorisé à effectuer cette action.');
     }
 
+    public function test_localizes_api_validation_and_unmatched_routes_without_leaking_between_requests(): void
+    {
+        $this->postJson('/api/v1/auth/login', [], [...$this->spaHeaders(), 'Accept-Language' => 'en'])
+            ->assertUnprocessable()
+            ->assertHeader('Content-Language', 'en')
+            ->assertJsonPath('code', 'VALIDATION_FAILED')
+            ->assertJsonPath('errors.email.0', 'The email address is required.');
+
+        $this->getJson('/api/v1/missing-resource', ['Accept-Language' => 'en'])
+            ->assertNotFound()
+            ->assertJsonPath('message', 'The requested resource cannot be found.');
+
+        $this->getJson('/api/v1/auth/me', ['Accept-Language' => 'de'])
+            ->assertUnauthorized()
+            ->assertHeader('Content-Language', 'fr')
+            ->assertJsonPath('message', 'Authentification requise.');
+    }
+
     public function test_returns_standard_404_response(): void
     {
         $response = $this->getJson('/api/v1/missing-resource');

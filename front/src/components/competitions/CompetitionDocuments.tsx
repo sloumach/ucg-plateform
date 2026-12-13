@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { t as workspaceText } from '../../i18n/fr'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import { competitionText as text, safeCompetitionUrl, type CompetitionDocument, type ExternalCompetition } from '../../api/externalCompetitions'
@@ -14,7 +17,7 @@ import { Alert } from '../feedback/Alert'
 import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 type Props = { active: ActiveOrganization; root: string; item: ExternalCompetition; disabled: boolean; onInvalid: () => void; onClose: () => void }
 export function CompetitionDocuments({ active, root, item, disabled, onInvalid, onClose }: Props) {
-  const [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [page, setPage] = useRecordListState("documents-competition", "page", 1), [refresh, setRefresh] = useState(0)
   const [editor, setEditor] = useState<CompetitionDocument | 'new' | null>(null), [history, setHistory] = useState<CompetitionDocument | null>(null)
   const permissions = active.context?.permissions ?? [], allowed = permissions.includes('sports.read') && permissions.includes('sports.competitions.read')
   const writable = allowed && item.status === 'active' && permissions.includes('sports.competitions.write')
@@ -23,32 +26,32 @@ export function CompetitionDocuments({ active, root, item, disabled, onInvalid, 
   const mutation = usePeopleMutation<CompetitionDocument>(active, () => { setEditor(null); setHistory(null); setRefresh((value) => value + 1) }, onInvalid)
   const blocked = disabled || mutation.blocked
   if (!allowed) return null
-  return <section aria-label={text('documents')} className="ui-editor grid min-w-0 gap-3 p-3"><h3 className="font-bold [overflow-wrap:anywhere]">{text('documents')} · {item.name}</h3>
+  return <section aria-label={text('documents')} className="ui-editor grid min-w-0 gap-3 p-3"><RecordScope scope="documents-competition" loading={loading} disabled={blocked}><h3 className="font-bold [overflow-wrap:anywhere]">{text('documents')} · {item.name}</h3>
     <p className="text-sm text-slate-400">{text('documentsHint')}</p><Button disabled={blocked} onClick={onClose}>{text('closeDocuments')}</Button>{mutation.feedback}
     {loading && <p role="status">{text('loading')}</p>}{error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
-    <div hidden={editor !== null} className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4">
       {writable && <Button disabled={blocked} onClick={() => { setHistory(null); setEditor('new') }}>{text('createDocument')}</Button>}
       {list?.data.length === 0 && <p>{text('emptyDocuments')}</p>}
-      <ol className="ui-card-grid">{list?.data.map((document) => <li key={document.version} className="ui-card grid min-w-0 gap-3 p-3">
+      <ol className="ui-card-grid">{list?.data.map((document) => <RecordCard key={document.version} id={"card0:" + String(document.document_id)} title={document.title} preview={<><RecordTitle className="text-lg font-bold wrap-anywhere">{document.title}</RecordTitle></>} className="ui-card grid min-w-0 gap-3 p-3" disabled={blocked}>
         <DocumentContent document={document} zone={active.context!.timezone} />
         <div className="flex flex-wrap gap-3">{writable && <Button disabled={blocked} onClick={() => { setHistory(null); setEditor(document) }}>{text('editDocument')}</Button>}
           <Button disabled={blocked} onClick={() => { setEditor(null); setHistory(document) }}>{text('documentHistory')}</Button>
           <DocumentDownload {...{ active, onInvalid }} disabled={blocked} path={path + '/' + document.document_id + '/versions/' + document.version + '/download'} version={document.version} />
         </div>
-      </li>)}</ol>
+      </RecordCard>)}</ol>
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked || loading} onPageChange={(value) => { setEditor(null); setHistory(null); setPage(value) }} />}
     </div>
-    {editor && writable && <WorkspaceEditor title={editor === 'new' ? text('createDocument') : text('editDocument')}>
+    {editor && writable && <WorkspaceEditor title={editor === 'new' ? text('createDocument') : text('editDocument')} onClose={() => setEditor(null)} disabled={blocked}>
       <DocumentForm key={editor === 'new' ? 'new' : editor.version} item={editor === 'new' ? null : editor} disabled={blocked} errors={mutation.errors(editPath)} onCancel={() => setEditor(null)}
       onSubmit={(event, body) => mutation.propose(event, text('saveDocument'), editPath, { ...body, competition_version: item.version }, editor !== 'new')} />
     </WorkspaceEditor>}
-    {history && <DocumentHistory key={history.document_id} {...{ active, onInvalid }} disabled={blocked} path={path + '/' + history.document_id} onClose={() => setHistory(null)} />}
-  </section>
+    {history && <WorkspaceEditor title={workspaceText('workspace.history')} onClose={() => setHistory(null)} disabled={blocked}><DocumentHistory key={history.document_id} {...{ active, onInvalid }} disabled={blocked} path={path + '/' + history.document_id} onClose={() => setHistory(null)} /></WorkspaceEditor>}
+  </RecordScope></section>
 }
 function DocumentContent({ document, zone }: { document: CompetitionDocument; zone: string }) {
   const link = safeCompetitionUrl(document.source_url)
   return <>
-    <h4 className="font-bold [overflow-wrap:anywhere]">{document.title}</h4><p>{text(document.kind)} · v{document.number} · {calendarDate(document.occurred_at, zone)}</p>
+    <RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{document.title}</RecordTitle><p>{text(document.kind)} · v{document.number} · {calendarDate(document.occurred_at, zone)}</p>
     <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{document.body}</p><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{text('reason')} : {document.reason}</p>
     {link && <a className="break-all text-cyan-300 underline" href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer">{text('openSource')}</a>}
   </>

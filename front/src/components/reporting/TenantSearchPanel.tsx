@@ -1,3 +1,4 @@
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import { searchText as text, searchTypes, type SearchType, type SearchPage } from '../../api/search'
@@ -15,7 +16,7 @@ export function TenantSearchPanel(props: Props) {
   return <Search key={context.organization_id + ':' + context.actor_user_id + ':' + props.active.revision + ':' + context.permissions.join(',')} {...props} />
 }
 function Search({ active, disabled, onInvalid }: Props) {
-  const [open, setOpen] = useState(false), [term, setTerm] = useState(''), [type, setType] = useState<SearchType>('people')
+  const [open, setOpen, isPage] = usePageDisclosure('recherche'), [term, setTerm] = useState(''), [type, setType] = useState<SearchType>('people')
   const [selection, setSelection] = useState<Selection | null>(null), [focused, setFocused] = useState(false), [debounced, setDebounced] = useState('')
   const [catalogueRevision, setCatalogueRevision] = useState(0)
   const root = 'tenants/' + active.context!.organization_id + '/search'
@@ -38,8 +39,8 @@ function Search({ active, disabled, onInvalid }: Props) {
   function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); search(term) }
   const error = result.error ?? suggestions.error ?? catalogue.error
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4 [overflow-wrap:anywhere]">
-    <h2 className="text-xl font-bold">{text('title')}</h2><p className="text-sm text-muted">{text('hint')}</p>
-    <Button disabled={disabled} aria-expanded={open} onClick={() => { setOpen(!open); setSelection(null); setTerm(''); setDebounced(''); setFocused(false) }}>{text(open ? 'close' : 'open')}</Button>
+    {!isPage && <h2 className="text-xl font-bold">{text('title')}</h2>}<p className="text-sm text-muted">{text('hint')}</p>
+    {!isPage && <Button disabled={disabled} aria-expanded={open} onClick={() => { setOpen(!open); setSelection(null); setTerm(''); setDebounced(''); setFocused(false) }}>{text(open ? 'close' : 'open')}</Button>}
     {open && <>
       {catalogue.loading && <p role="status">{text('loading')}</p>}
       {error && <><Alert tone="error" title={error.message} requestId={error.requestId} />{Object.entries(error.fieldErrors).map(([field, messages]) => <p key={field} role="alert">{messages.join(' ')}</p>)}</>}

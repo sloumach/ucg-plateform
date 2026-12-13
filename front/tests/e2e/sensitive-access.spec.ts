@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, navigateTo } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('audit sensible : accès réservé, filtres et curseurs opaques sur mobile', async ({ page }) => {
@@ -39,17 +40,17 @@ test('audit sensible : accès réservé, filtres et curseurs opaques sur mobile'
   })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?rubrique=acces&outil=journal')
-  await page.getByRole('button', { name: 'Journal des accès sensibles', exact: true }).click()
+  await expect(page.getByRole('region', { name: "Journal des accès sensibles", exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Téléchargement du document autorisé', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Accès suivants', exact: true }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Accès suivants', exact: true }))
   await expect(page.getByRole('heading', { name: 'Lien temporaire de téléchargement créé', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Accès précédents', exact: true }).click()
-  await page.getByText('Filtres', { exact: true }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Accès précédents', exact: true }))
+  await clickWorkspaceAction(page, page.getByText('Filtres', { exact: true }))
   const form = page.getByRole('form', { name: 'Filtrer le journal', exact: true })
   await expect(form.getByLabel('Action', { exact: true })).toBeEnabled()
   await form.getByLabel('Action', { exact: true }).selectOption('tenant.export_read')
   await form.getByLabel('Identifiant du compte intervenant').fill('43')
-  await form.getByRole('button', { name: 'Filtrer le journal', exact: true }).click()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Filtrer le journal', exact: true }))
   await expect(page.getByRole('heading', { name: 'Archive opérateur ouverte en lecture', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Accès suivants', exact: true })).toBeDisabled()
   await expect(page.getByText('PRIVATE_CONTRACT_CONTENT', { exact: true })).toHaveCount(0)
@@ -59,7 +60,8 @@ test('audit sensible : accès réservé, filtres et curseurs opaques sur mobile'
   const before = reads
   permissions = ['organization.view', 'administrative.read']
   await page.reload()
-  await expect(page.getByRole('link', { name: 'Contrats et partenariats', exact: true })).toBeVisible()
+  await navigateTo(page, 'Contrats')
+  await expect(page.getByRole('heading', { name: 'Contrats', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Journal des accès sensibles', exact: true })).toHaveCount(0)
   expect(reads).toBe(before); expect(errors).toEqual([])
 })

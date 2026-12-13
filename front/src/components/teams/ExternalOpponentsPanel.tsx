@@ -1,3 +1,7 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import { isAbortError } from '../../api/errors'
@@ -19,8 +23,8 @@ export function ExternalOpponentsPanel({ active, disabled, onInvalid }: Props) {
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('sports.read') ?? false
   const canManage = allowed && (active.context?.permissions.includes('teams.manage') ?? false)
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState<Record<string, string>>({})
+  const [open, setOpen, isPage] = usePageDisclosure('adversaires'), [page, setPage] = useRecordListState("adversaires", "page", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState<Record<string, string>>("adversaires", "filters", {})
   const [list, setList] = useState<Page<ExternalOpponent> | null>(null), [games, setGames] = useState<OrganizationGame[]>([])
   const [editor, setEditor] = useState<ExternalOpponent | 'new' | null>(null)
   const [history, setHistory] = useState<ExternalOpponent | null>(null)
@@ -52,15 +56,15 @@ export function ExternalOpponentsPanel({ active, disabled, onInvalid }: Props) {
     setFilters(Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== '').map(([key, value]) => [key, String(value)])))
     setPage(1)
   }
-  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>
+  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4"><RecordScope scope="adversaires" loading={loading} disabled={blocked}>
+    {!isPage && <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? text('close') : text('title')}</Button>}
     {open && <>
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('private')}</p>
       {!canManage && <p>{text('readOnly')}</p>}
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {mutation.feedback}
-      <div hidden={editor !== null || history !== null} className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4">
         <WorkspaceFilters>
           <form aria-label={text('search')} onSubmit={filter} className="ui-filters grid min-w-0 gap-3 sm:grid-cols-2">
             <FormField name="q" label={text('q')} maxLength={80} disabled={blocked} />
@@ -73,8 +77,8 @@ export function ExternalOpponentsPanel({ active, disabled, onInvalid }: Props) {
         </WorkspaceFilters>
         {canManage && <Button variant="primary" disabled={blocked} onClick={() => { setHistory(null); setEditor('new') }}>{text('create')}</Button>}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        {list && <ul className="ui-card-grid">{list.data.map((opponent) => <li key={opponent.id} className="ui-card grid min-w-0 gap-2 p-3">
-          <h3 className="font-bold [overflow-wrap:anywhere]">{opponent.name}</h3>
+        {list && <ul className="ui-card-grid">{list.data.map((opponent) => <RecordCard key={opponent.id} id={"card0:" + String(opponent.id)} title={<>{opponent.name}</>} preview={<><RecordTitle level={3} className="font-bold [overflow-wrap:anywhere]">{opponent.name}</RecordTitle><p className="[overflow-wrap:anywhere]">{text('kind.' + opponent.kind)} · {text('status.' + opponent.status)}{opponent.game_name && ' · ' + opponent.game_name}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+          <RecordTitle level={3} className="font-bold [overflow-wrap:anywhere]">{opponent.name}</RecordTitle>
           <p className="[overflow-wrap:anywhere]">{text('kind.' + opponent.kind)} · {text('status.' + opponent.status)}{opponent.game_name && ' · ' + opponent.game_name}</p>
           {opponent.organization_name && <p className="[overflow-wrap:anywhere]">{text('organization_name')} : {opponent.organization_name}</p>}
           {opponent.short_name && <p className="[overflow-wrap:anywhere]">{opponent.short_name}</p>}
@@ -87,10 +91,10 @@ export function ExternalOpponentsPanel({ active, disabled, onInvalid }: Props) {
               <Button type="submit" disabled={blocked}>{text('archive')}</Button>
             </form>
           </>}
-        </li>)}</ul>}
+        </RecordCard>)}</ul>}
         {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={setPage} />}
       </div>
-      {editor && <WorkspaceEditor title={editor === 'new' ? text('create') : text('edit') + ' · ' + editor.name}>
+      {editor && <WorkspaceEditor title={editor === 'new' ? text('create') : text('edit') + ' · ' + editor.name} onClose={() => setEditor(null)} disabled={blocked}>
         <OpponentForm key={editor === 'new' ? 'new' : editor.id + editor.version} opponent={editor === 'new' ? null : editor}
         games={games.filter((game) => game.enabled)} disabled={blocked} errors={mutation.errors(opponentsPath(org, editor === 'new' ? undefined : editor.id))}
         onCancel={() => setEditor(null)} onSubmit={(event) => {
@@ -105,11 +109,11 @@ export function ExternalOpponentsPanel({ active, disabled, onInvalid }: Props) {
             { ...body, ...(opponent ? { version: opponent.version } : {}), confirm_public_data: new FormData(event.currentTarget).has('confirm_public_data') }, !!opponent)
         }} />
       </WorkspaceEditor>}
-      {history && <OpponentHistory key={history.id + history.version} active={active} opponent={history} disabled={blocked}
-        onInvalid={onInvalid} onClose={() => setHistory(null)} />}
+      {history && <WorkspaceEditor title={history.name} onClose={() => setHistory(null)} disabled={blocked}><OpponentHistory key={history.id + history.version} active={active} opponent={history} disabled={blocked}
+        onInvalid={onInvalid} onClose={() => setHistory(null)} /></WorkspaceEditor>}
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('archiveHint')}</p>
     </>}
-  </section>
+  </RecordScope></section>
 }
 
 function OpponentForm({ opponent, games, disabled, errors, onSubmit, onCancel }: {
@@ -202,5 +206,5 @@ function Source({ data }: { data: Pick<ExternalOpponent, 'source_label' | 'sourc
 }
 function formatDate(value: string) {
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat('fr', { dateStyle: 'short', timeStyle: 'short' }).format(date)
+  return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(date)
 }

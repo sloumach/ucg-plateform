@@ -1,4 +1,5 @@
 import { t } from '../i18n/fr'
+import { getLanguage } from '../i18n/language'
 import type { ApiSuccessResponse } from './contracts'
 import { apiClientErrorFromResponse } from './errors'
 
@@ -22,6 +23,7 @@ export async function getSystemStatus(signal?: AbortSignal): Promise<SystemStatu
     credentials: 'include',
     headers: {
       Accept: 'application/json',
+      'Accept-Language': getLanguage(),
     },
     signal,
   })

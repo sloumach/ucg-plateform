@@ -1,3 +1,4 @@
+import { getFormatLocale } from '../i18n/language'
 import { t, type TranslationKey } from '../i18n/fr'
 import type { Page } from './tenancy'
 import type { CalendarBookingResource } from './calendarConflicts'
@@ -14,7 +15,7 @@ export type CalendarActivity = {
 export type CalendarPage = Page<CalendarActivity> & { calendar: { viewer_timezone: string; display_timezone: string; from_utc: string; to_utc: string } }
 export function calendarText(key: string) { return t(('calendar.' + key) as TranslationKey) }
 export function calendarDate(value: string, timezone: string) {
-  return new Intl.DateTimeFormat('fr-FR', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: timezone }).format(new Date(value))
+  return new Intl.DateTimeFormat(getFormatLocale(), { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short', timeZone: timezone }).format(new Date(value))
 }
 export function safeCalendarUrl(value: string | null): string | null {
   if (!value || Array.from(value).some((character) => character.charCodeAt(0) <= 32 || character.charCodeAt(0) === 127)) return null

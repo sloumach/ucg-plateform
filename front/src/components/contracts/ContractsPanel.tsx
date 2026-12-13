@@ -1,3 +1,7 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -26,8 +30,8 @@ export function ContractsPanel({ active, disabled, onInvalid }: Props) {
   const allowed = active.context?.permissions.includes('administrative.read') ?? false
   const manage = allowed && (active.context?.permissions.includes('administrative.write') ?? false)
   const validate = active.context?.permissions.includes('administrative.validate') ?? false
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState<Record<string, string>>({})
+  const [open, setOpen, isPage] = usePageDisclosure('contrats'), [page, setPage] = useRecordListState("contrats", "page", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState<Record<string, string>>("contrats", "filters", {})
   const [list, setList] = useState<Page<ContractRecord> | null>(null), [detailId, setDetailId] = useState<string | null>(null)
   const [detail, setDetail] = useState<ContractRecord | null>(null), [editing, setEditing] = useState(false)
   const [obligationEditor, setObligationEditor] = useState<string | null>(null)
@@ -75,15 +79,15 @@ export function ContractsPanel({ active, disabled, onInvalid }: Props) {
   }
   const save = (event: FormEvent<HTMLFormElement>, body: Record<string, unknown>, record: ContractRecord | null) =>
     mutation.propose(event, text('save'), contractsPath(org!, record?.id), { ...body, ...(record ? { version: record.version } : {}) }, !!record)
-  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => { setOpen((value) => !value); setDetailId(null); setDetail(null); setCreating(false); setEditing(false) }}>{open ? text('close') : text('title')}</Button>
+  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4"><RecordScope scope="contrats" loading={loading} disabled={blocked}>
+    {!isPage && <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => { setOpen((value) => !value); setDetailId(null); setDetail(null); setCreating(false); setEditing(false) }}>{open ? text('close') : text('title')}</Button>}
     {open && <>
       <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('private')}</p>
       {loading || detailLoading ? <p role="status">{text('loading')}</p> : null}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {mutation.feedback}
       <MyContractReminders active={active} disabled={blocked} onInvalid={invalidate} onSelect={(id) => { setCreating(false); setEditing(false); setDetail(null); setDetailId(id); setRefresh((value) => value + 1) }} />
-      <div hidden={creating || editing} className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4">
         <WorkspaceFilters>
           <form aria-label={text('search')} onSubmit={filter} className="ui-filters grid min-w-0 gap-3 sm:grid-cols-2">
             <FormField name="q" label={text('q')} maxLength={80} disabled={blocked} />
@@ -95,19 +99,19 @@ export function ContractsPanel({ active, disabled, onInvalid }: Props) {
         {manage && <Button variant="primary" disabled={blocked} onClick={() => { setCreating(true); setEditing(false); setDetail(null); setDetailId(null) }}>{text('create')}</Button>}
         {!manage && <p>{text('readOnly')}</p>}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        {list && <ul className="ui-card-grid ui-card-grid-wide">{list.data.map((record) => <li key={record.id} className="ui-card grid min-w-0 gap-2 p-3">
-          <h3 className="font-bold [overflow-wrap:anywhere]">{record.title}</h3>
+        {list && <ul className="ui-card-grid ui-card-grid-wide">{list.data.map((record) => <RecordCard key={record.id} id={"card0:" + String(record.id)} title={<>{record.title}</>} preview={<><RecordTitle level={3} className="font-bold [overflow-wrap:anywhere]">{record.title}</RecordTitle><p className="[overflow-wrap:anywhere]">{record.reference} · {text('type.' + record.type)} · {text('status.' + record.status)}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+          <RecordTitle level={3} className="font-bold [overflow-wrap:anywhere]">{record.title}</RecordTitle>
           <p className="[overflow-wrap:anywhere]">{record.reference} · {text('type.' + record.type)} · {text('status.' + record.status)}</p>
           <p className="[overflow-wrap:anywhere]">{text('responsible')} : {record.responsible_name}</p>
           <p>{text('pending')} : {record.pending_obligations_count}</p>
           <Button disabled={blocked} onClick={() => { setCreating(false); setEditing(false); setDetail(null); setDetailId(record.id) }}>{text('detail')}</Button>
-        </li>)}</ul>}
+        </RecordCard>)}</ul>}
         {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={(next) => { setDetail(null); setDetailId(null); setPage(next) }} />}
       </div>
-      {creating && <WorkspaceEditor title={text('create')}>
+      {creating && <WorkspaceEditor title={text('create')} onClose={() => setCreating(false)} disabled={blocked}>
         <ContractForm key="new" active={active} record={null} disabled={blocked} errors={mutation.errors(contractsPath(org))} onInvalid={invalidate} onCancel={() => setCreating(false)} onSave={save} />
       </WorkspaceEditor>}
-      {detail && <section aria-label={text('detail')} className="ui-panel grid min-w-0 gap-3 p-4">
+      {detail && <WorkspaceEditor title={detail.title} onClose={() => { setDetail(null); setDetailId(null); setEditing(false) }} disabled={blocked}><section aria-label={text('detail')} className="ui-panel grid min-w-0 gap-3 p-4"><RecordScope scope="contrats:context1" loading={loading} disabled={blocked}>
         <h3 className="font-bold [overflow-wrap:anywhere]">{detail.title}</h3>
         <p>{text('status.' + detail.status)} · {detail.in_force ? text('inForce') : text('notInForce')}</p>
         <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('eligibility')}</p>
@@ -128,12 +132,12 @@ export function ContractsPanel({ active, disabled, onInvalid }: Props) {
         {detail.obligations?.map((item) => {
           const editorKey = `${item.id}:${item.version}`
           const isEditing = obligationEditor === editorKey
-          return <div key={editorKey} className="ui-card grid min-w-0 gap-3 p-3">
+          return <RecordCard key={editorKey} id={"card1:" + String(item.id)} title={<>{item.title}{item.due_on && ' · ' + item.due_on} · {text('obligation.' + item.status)}</>} preview={<><RecordTitle className="text-lg font-bold wrap-anywhere">{<>{item.title}{item.due_on && ' · ' + item.due_on} · {text('obligation.' + item.status)}</>}</RecordTitle></>} as="div" className="ui-card grid min-w-0 gap-3 p-3" disabled={blocked}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="min-w-0 wrap-anywhere">{item.title}{item.due_on && ' · ' + item.due_on} · {text('obligation.' + item.status)}</p>
+              <RecordTitle level={0} className="min-w-0 wrap-anywhere">{item.title}{item.due_on && ' · ' + item.due_on} · {text('obligation.' + item.status)}</RecordTitle>
               {manage && detail.status !== 'archived' && !isEditing && <Button disabled={blocked} aria-label={text('obligationEdit') + ' · ' + item.title} onClick={() => setObligationEditor(editorKey)}>{text('obligationEdit')}</Button>}
             </div>
-            {manage && detail.status !== 'archived' && isEditing && <form aria-label={text('obligation') + ' ' + item.title} className="ui-editor grid min-w-0 gap-3 p-3"
+            {manage && detail.status !== 'archived' && isEditing && <WorkspaceEditor title={text('obligation') + ' ' + item.title} onClose={() => setObligationEditor(null)} disabled={blocked}><form aria-label={text('obligation') + ' ' + item.title} className="ui-editor grid min-w-0 gap-3 p-3"
               onSubmit={(event) => mutation.propose(event, text('obligationSave') + ' ' + item.title, detailPath + '/obligations/' + item.id,
                 { version: item.version, contract_version: detail.version, status: new FormData(event.currentTarget).get('status') }, true)}>
               <SelectField name="status" title={text('obligationStatus')} defaultValue={item.status} disabled={blocked}>
@@ -143,19 +147,19 @@ export function ContractsPanel({ active, disabled, onInvalid }: Props) {
                 <Button type="submit" variant="primary" disabled={blocked}>{text('obligationSave')}</Button>
                 <Button disabled={blocked} onClick={() => setObligationEditor(null)}>{t('tenant.cancel')}</Button>
               </div>
-            </form>}
-          </div>
+            </form></WorkspaceEditor>}
+          </RecordCard>
         })}
         {manage && detail.status !== 'archived' && <Button disabled={blocked} onClick={() => setEditing((value) => !value)}>{text('edit')}</Button>}
-        {editing && <WorkspaceEditor title={text('edit') + ' · ' + detail.title}>
+        {editing && <WorkspaceEditor title={text('edit') + ' · ' + detail.title} onClose={() => setEditing(false)} disabled={blocked}>
           <ContractForm key={detail.id + detail.version} active={active} record={detail} disabled={blocked} errors={mutation.errors(detailPath)} onInvalid={invalidate} onCancel={() => setEditing(false)} onSave={save} />
         </WorkspaceEditor>}
         {manage && detail.status !== 'archived' && <TransitionForm key={'transition:' + detail.version} record={detail} actor={active.context!.actor_user_id} validate={validate} permissions={active.context!.permissions}
           disabled={blocked} errors={mutation.errors(detailPath + '/transitions')} onSubmit={(event, body) => mutation.propose(event, text('transition'), detailPath + '/transitions', { version: detail.version, ...body })} />}
         <ContractHistory key={'history:' + detail.id + ':' + detail.version} active={active} record={detail} onInvalid={invalidate} />
-      </section>}
+      </RecordScope></section></WorkspaceEditor>}
     </>}
-  </section>
+  </RecordScope></section>
 }
 
 function ContractForm({ active, record, disabled, errors, onSave, onCancel, onInvalid }: {
@@ -301,7 +305,7 @@ function ContractHistory({ active, record, onInvalid }: { active: ActiveOrganiza
   return <section aria-label={text('history')} className="grid min-w-0 gap-2">
     <h4 className="font-bold">{text('history')}</h4>
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
-    {list?.data.map((event) => <p key={event.id} className="[overflow-wrap:anywhere]">{event.from_status ? text('status.' + event.from_status) + ' → ' : ''}{text('status.' + event.to_status)} · {new Intl.DateTimeFormat('fr', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(event.occurred_at))}</p>)}
+    {list?.data.map((event) => <p key={event.id} className="[overflow-wrap:anywhere]">{event.from_status ? text('status.' + event.from_status) + ' → ' : ''}{text('status.' + event.to_status)} · {new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(event.occurred_at))}</p>)}
     {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={loading} onPageChange={setPage} />}
   </section>
 }

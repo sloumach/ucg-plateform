@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, openWorkspaceRecord, returnToRecordList } from './navigation'
 import { expect, test } from '@playwright/test'
 test('effectif : création et promotion confirmées, historique privé et mobile', async ({ page }) => {
   const org = '11111111-1111-4111-8111-111111111111', revision = '22222222-2222-4222-8222-222222222222'
@@ -46,26 +47,28 @@ test('effectif : création et promotion confirmées, historique privé et mobile
     await route.fulfill({ headers, json: { data, meta: { request_id: 'team003-browser', current_page: 1, last_page: 1, total: Array.isArray(data) ? data.length : 1 }, ...(method !== 'GET' ? { notification: { type: 'success', message: 'Appartenance enregistrée.' } } : {}) } })
   })
   await page.goto('/?rubrique=equipes')
-  await page.getByRole('button', { name: 'Équipes de l’organisation' }).click()
-  const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Académie pilote', exact: true }) })
-  await card.getByRole('button', { name: 'Effectif et historique', exact: true }).click()
+  await expect(page.getByRole('region', { name: "Équipes de l’organisation", exact: true })).toBeVisible()
+  await openWorkspaceRecord(page, page.locator('main'), 'Académie pilote')
+  const card = page.getByRole('region', { name: 'Fiche détaillée', exact: true })
+  await clickWorkspaceAction(page, card.getByRole('button', { name: 'Effectif et historique', exact: true }))
   const panel = page.getByRole('region', { name: 'Effectif et historique Académie pilote', exact: true })
-  await panel.getByRole('button', { name: 'Ajouter une appartenance' }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Ajouter une appartenance' }))
   const form = panel.getByRole('form', { name: 'Enregistrer l’appartenance' })
   await form.getByLabel('Personne de l’organisation').selectOption(personId)
   await form.getByLabel('Début de la période').fill('2026-01-01T12:00')
   for (const width of [375, 320]) { await page.setViewportSize({ width, height: 812 }); await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true) }
   await form.screenshot({ path: 'reports/team003-membership-mobile.png', style: 'header { visibility: hidden }' })
-  await form.getByRole('button', { name: 'Enregistrer l’appartenance' }).click(); expect(writes).toBe(0)
-  const approve = async () => { const confirmation = panel.getByRole('region', { name: 'Confirmer l’action' }); await expect(confirmation).toContainText('Alpha'); await confirmation.getByRole('button', { name: 'Confirmer et continuer' }).click() }
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer l’appartenance' })); expect(writes).toBe(0)
+  const approve = async () => { const confirmation = page.getByRole('region', { name: 'Confirmer l’action' }); await expect(confirmation).toContainText('Alpha'); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })) }
   await approve(); await expect(panel.getByRole('heading', { name: '<script>ROSTER_BAD</script> · Titulaire' })).toBeVisible()
   expect(await page.locator('script').filter({ hasText: 'ROSTER_BAD' }).count()).toBe(0)
-  await panel.getByRole('button', { name: 'Promouvoir en équipe première' }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Promouvoir en équipe première' }))
   await form.getByLabel('Équipe de destination').selectOption(targetId)
-  await form.getByRole('button', { name: 'Enregistrer l’appartenance' }).click(); await approve()
-  await expect(panel.getByText('Clôturée · Non effective à la date consultée')).toBeVisible()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer l’appartenance' })); await approve()
+  await expect(panel.getByText('Clôturée · Non effective à la date consultée').filter({ visible: true })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Changer d’équipe' })).toHaveCount(0)
-  await expect(panel.getByText('Promotion · Promotion', { exact: false })).toBeVisible()
+  await returnToRecordList(page, panel)
+  await expect(panel.getByText('Promotion · Promotion', { exact: false }).filter({ visible: true })).toBeVisible()
   // Larger fallback glyphs reproduce the intrinsic grid overflow across operating systems.
   for (const typography of ['', 'font-family: monospace; font-size: 20px;']) {
     const style = await page.addStyleTag({ content: '[aria-label="Effectif et historique Académie pilote"] { ' + typography + ' }' })

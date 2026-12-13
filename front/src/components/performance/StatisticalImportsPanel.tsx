@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -16,7 +19,7 @@ import { usePartnershipList } from '../partnerships/usePartnershipList'
 
 type Props = { active: ActiveOrganization; disabled: boolean; onInvalid: () => void }
 export function StatisticalImportsPanel({ active, disabled, onInvalid }: Props) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [selected, setSelected] = useState<string | null>(null), [rowPage, setRowPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen] = useState(false), [page, setPage] = useRecordListState("imports-statistiques", "page", 1), [selected, setSelected] = useState<string | null>(null), [rowPage, setRowPage] = useRecordListState("imports-statistiques", "rowPage", 1), [refresh, setRefresh] = useState(0)
   const allowed = ['sports.read', 'sports.write', 'sports.statistics.read', 'sports.statistics.write', 'sports.statistics.import'].every((right) => active.context?.permissions.includes(right))
   const root = 'tenants/' + active.context?.organization_id + '/statistical-imports'
   const { list, loading, error } = usePartnershipList<StatisticalImportSummary>(root + '?page=' + page, active, open && allowed, onInvalid, refresh)
@@ -31,7 +34,7 @@ export function StatisticalImportsPanel({ active, disabled, onInvalid }: Props) 
   }
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
     <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setSelected(null) }}>{text(open ? 'close' : 'title')}</Button>
-    {open && <><p>{text('hint')}</p><p>{text('private')}</p>{mutation.feedback}
+    {open && <WorkspaceEditor title={text('title')} onClose={() => { setOpen(false); setSelected(null) }} disabled={blocked}><RecordScope scope="imports-statistiques:context0" loading={loading} disabled={blocked}><><p>{text('hint')}</p><p>{text('private')}</p>{mutation.feedback}
       <form noValidate aria-label={text('upload')} onSubmit={upload} className="grid min-w-0 gap-3">
         <FormField name="file" label={text('file')} type="file" accept=".csv,text/csv" required disabled={blocked} error={mutation.errors(root).file?.[0]} />
         <SelectField name="delimiter" title={text('delimiter')} defaultValue="," disabled={blocked} error={mutation.errors(root).delimiter?.[0]}><option value=",">{text('comma')}</option><option value=";">{text('semicolon')}</option></SelectField>
@@ -42,13 +45,13 @@ export function StatisticalImportsPanel({ active, disabled, onInvalid }: Props) 
       <Button disabled={blocked || loading} onClick={() => setRefresh((n) => n + 1)}>{text('refresh')}</Button>
       {loading && <p role="status">{text('loading')}</p>}{error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="ui-card-grid">{list?.data.map((run) => <li key={run.id} className="ui-card grid min-w-0 gap-2 p-3">
-        <p>{text(run.status)}</p><p className="[overflow-wrap:anywhere]">{run.created_at} · {text('valid')} : {run.valid_count} · {text('invalid')} : {run.invalid_count}</p>
+      <ul className="ui-card-grid">{list?.data.map((run) => <RecordCard key={run.id} id={"card0:" + String(run.id)} title={<>{text(run.status)}</>} preview={<><RecordTitle level={0}>{text(run.status)}</RecordTitle><p className="[overflow-wrap:anywhere]">{run.created_at} · {text('valid')} : {run.valid_count} · {text('invalid')} : {run.invalid_count}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+        <RecordTitle level={0}>{text(run.status)}</RecordTitle><p className="[overflow-wrap:anywhere]">{run.created_at} · {text('valid')} : {run.valid_count} · {text('invalid')} : {run.invalid_count}</p>
         <Button disabled={blocked} onClick={() => { setSelected(run.id); setRowPage(1) }}>{text('view')} · {run.id.slice(-8)}</Button>
-      </li>)}</ul>
+      </RecordCard>)}</ul>
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} onPageChange={(n) => { setPage(n); setSelected(null) }} disabled={blocked || loading} />}
-      {selected && <ImportPreview key={selected + ':' + rowPage + ':' + refresh} {...{ active, onInvalid }} path={root + '/' + selected + '?page=' + rowPage} disabled={blocked} onPageChange={setRowPage} onSaved={() => setRefresh((n) => n + 1)} />}
-    </>}
+      {selected && <WorkspaceEditor onClose={() => setSelected(null)} disabled={blocked}><ImportPreview key={selected + ':' + rowPage + ':' + refresh} {...{ active, onInvalid }} path={root + '/' + selected + '?page=' + rowPage} disabled={blocked} onPageChange={setRowPage} onSaved={() => setRefresh((n) => n + 1)} /></WorkspaceEditor>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 function ImportPreview({ active, path, disabled, onInvalid, onPageChange, onSaved }: Props & { path: string; onPageChange: (n: number) => void; onSaved: () => void }) {
@@ -94,12 +97,12 @@ function ImportReferences({ active, disabled, onInvalid }: Props) {
   const people = usePartnershipList<{ id: string; label: string }>('tenants/' + active.context?.organization_id + '/observations/choices?kind=people&page=' + peoplePage, active, open, onInvalid)
   const metrics = usePartnershipList<MetricDefinition>('metric-catalogue?status=active&per_page=10&page=' + metricPage, active, open, onInvalid)
   return <div className="grid min-w-0 gap-3"><Button disabled={disabled} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'closeReferences' : 'references')}</Button>
-    {open && <><p>{text('referencesHint')}</p>{[people.error, metrics.error].map((error, i) => error && <Alert key={i} tone="error" title={error.message} />)}
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen(!open)} disabled={disabled}><><p>{text('referencesHint')}</p>{[people.error, metrics.error].map((error, i) => error && <Alert key={i} tone="error" title={error.message} />)}
       {(people.loading || metrics.loading) && <p role="status">{text('loading')}</p>}
       <ul>{people.list?.data.map((person) => <li className="[overflow-wrap:anywhere]" key={person.id}>{person.label} · person_id : {person.id}</li>)}</ul>
       {people.list && <Pagination currentPage={people.list.meta.current_page} totalPages={people.list.meta.last_page} onPageChange={setPeoplePage} disabled={disabled || people.loading} />}
       <ul>{metrics.list?.data.map((metric) => <li className="[overflow-wrap:anywhere]" key={metric.id}>{metric.code} · {metric.title} · {metric.scope.game_name} · metric_id : {metric.id} · metric_version : {metric.version} · {metricText('level.' + metric.aggregation_level)}</li>)}</ul>
       {metrics.list && <Pagination currentPage={metrics.list.meta.current_page} totalPages={metrics.list.meta.last_page} onPageChange={setMetricPage} disabled={disabled || metrics.loading} />}
-    </>}
+    </></WorkspaceEditor>}
   </div>
 }

@@ -1,3 +1,5 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
 import { useCallback, useState, type FormEvent } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import type { SponsorshipAgreement } from '../../api/sponsorshipAgreements'
@@ -16,7 +18,7 @@ import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 
 type Props = { active: ActiveOrganization; agreement: SponsorshipAgreement; path: string; disabled: boolean; readOnly: boolean; onInvalid: () => void; onChanged?: () => void }
 export function SponsorshipCampaignsPanel({ active, agreement, path, disabled, readOnly, onInvalid, onChanged }: Props) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen] = useState(false), [page, setPage] = useRecordListState("campagnes", "page", 1), [refresh, setRefresh] = useState(0)
   const [creating, setCreating] = useState(false), [selected, setSelected] = useState<string | null>(null)
   const changed = useCallback(() => { setRefresh((n) => n + 1); onChanged?.() }, [onChanged])
   const { list, loading, error } = usePartnershipList<SponsorshipCampaign>(path + '?per_page=10&page=' + page, active, open, onInvalid, refresh)
@@ -27,26 +29,26 @@ export function SponsorshipCampaignsPanel({ active, agreement, path, disabled, r
     <h4 className="font-bold">{text('title')}</h4>
     <p className="text-sm text-slate-400">{text('hint')}</p>
     <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setCreating(false); setSelected(null) }}>{text(open ? 'close' : 'open')}</Button>
-    {open && <>
+    {open && <WorkspaceEditor title={text('title')} onClose={() => { setOpen(!open); setCreating(false); setSelected(null) }} disabled={blocked}><RecordScope scope="campagnes:context0" loading={loading} disabled={blocked}><>
       {mutation.feedback}
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <div hidden={creating} className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4">
         {writable && <Button disabled={blocked} onClick={() => { setCreating(true); setSelected(null) }}>{text('new')}</Button>}
-        <ul className="ui-card-grid">{list?.data.map((campaign) => <li key={campaign.id} className="ui-card grid min-w-0 gap-2 p-3">
-          <p className="font-bold [overflow-wrap:anywhere]">{campaign.title} · {text('campaign.' + campaign.status)}</p>
+        <ul className="ui-card-grid">{list?.data.map((campaign) => <RecordCard key={campaign.id} id={"card0:" + String(campaign.id)} title={<>{campaign.title} · {text('campaign.' + campaign.status)}</>} preview={<><RecordTitle level={0} className="font-bold [overflow-wrap:anywhere]">{campaign.title} · {text('campaign.' + campaign.status)}</RecordTitle><p>{campaign.starts_on} → {campaign.ends_on}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked}>
+          <RecordTitle level={0} className="font-bold [overflow-wrap:anywhere]">{campaign.title} · {text('campaign.' + campaign.status)}</RecordTitle>
           <p>{campaign.starts_on} → {campaign.ends_on}</p>
           <Button disabled={blocked} onClick={() => { setCreating(false); setSelected(campaign.id) }}>{text('details')}</Button>
-        </li>)}</ul>
+        </RecordCard>)}</ul>
         {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={(next) => { setPage(next); setSelected(null); setCreating(false) }} />}
       </div>
-      {creating && <WorkspaceEditor title={text('new')}>
+      {creating && <WorkspaceEditor title={text('new')} onClose={() => setCreating(false)} disabled={blocked}>
         <CampaignForm {...{ active, agreement, onInvalid, disabled: blocked }} record={null} errors={mutation.errors(path)} onCancel={() => setCreating(false)}
         onSubmit={(event) => { const body = changedValues(event.currentTarget, null); body.responsible_user_id = Number(body.responsible_user_id); mutation.propose(event, text('save'), path, { ...body, agreement_version: agreement.version }) }} />
       </WorkspaceEditor>}
-      {selected && <CampaignDetails key={selected} {...{ active, agreement, readOnly, onInvalid, disabled: blocked }} path={path + '/' + selected} refresh={refresh} onChanged={changed} />}
-    </>}
+      {selected && <WorkspaceEditor title={text('details')} onClose={() => setSelected(null)} disabled={blocked}><CampaignDetails key={selected} {...{ active, agreement, readOnly, onInvalid, disabled: blocked }} path={path + '/' + selected} refresh={refresh} onChanged={changed} /></WorkspaceEditor>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 function CampaignDetails({ active, agreement, path, disabled, readOnly, onInvalid, onChanged, refresh }: Props & { refresh: number; onChanged: () => void }) {
@@ -63,7 +65,7 @@ function CampaignDetails({ active, agreement, path, disabled, readOnly, onInvali
       <h5 className="font-bold [overflow-wrap:anywhere]">{record.title} · {text('campaign.' + record.status)}</h5>
       <p className="[overflow-wrap:anywhere]">{text('responsible')} : {record.responsible_label ?? text('unavailable')}</p>
       {editable && <Button disabled={blocked} onClick={() => setEditing(!editing)}>{text('edit')}</Button>}
-      {editing && editable && <WorkspaceEditor title={text('edit')}>
+      {editing && editable && <WorkspaceEditor title={text('edit')} onClose={() => setEditing(false)} disabled={blocked}>
         <CampaignForm key={'edit:' + record.version} {...{ active, agreement, record, onInvalid, disabled: blocked }} errors={mutation.errors(path)} onCancel={() => setEditing(false)}
         onSubmit={(event) => { const body = changedValues(event.currentTarget, record); if ('responsible_user_id' in body) body.responsible_user_id = Number(body.responsible_user_id)
           mutation.propose(event, text('save'), path, { ...body, version: record.version, agreement_version: agreement.version }, true) }} />

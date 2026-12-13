@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('contrat financier : préparation, approbation, signature distincte et lecture restreinte sur mobile', async ({ page }) => {
@@ -71,14 +72,14 @@ test('contrat financier : préparation, approbation, signature distincte et lect
   await page.setViewportSize({ width: 390, height: 844 })
   const open = async () => {
     await page.goto('/?rubrique=administration')
-    await page.getByRole('button', { name: 'Contrats de l’organisation', exact: true }).click()
-    await page.getByRole('button', { name: 'Consulter le dossier', exact: true }).click()
+    await expect(page.getByRole('region', { name: "Contrats de l’organisation", exact: true })).toBeVisible()
+    await clickWorkspaceAction(page, page.getByRole('button', { name: 'Consulter le dossier', exact: true }))
     await expect(page.getByRole('region', { name: 'Consulter le dossier', exact: true })).toBeVisible()
   }
   const confirm = async () => {
     const region = page.getByRole('region', { name: 'Confirmer l’action', exact: true })
     await expect(region).toContainText('Alpha')
-    await region.getByRole('button', { name: 'Confirmer et continuer', exact: true }).click()
+    await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer', exact: true }))
     await expect(region).toHaveCount(0)
   }
   const transition = async (status: string) => {
@@ -90,22 +91,22 @@ test('contrat financier : préparation, approbation, signature distincte et lect
       await form.getByLabel('Référence de l’original signé reçu').fill('Copie externe reçue')
       await form.getByRole('checkbox').check()
     }
-    await form.getByRole('button', { name: 'Enregistrer le changement de statut', exact: true }).click(); await confirm()
+    await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le changement de statut', exact: true })); await confirm()
   }
   await open()
-  await page.getByRole('button', { name: 'Modifier le dossier', exact: true }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Modifier le dossier', exact: true }))
   let form = page.getByRole('form', { name: 'Enregistrer le dossier de contrat', exact: true })
   await expect(form.getByRole('checkbox')).toBeEnabled()
   await form.getByRole('checkbox').check()
-  await form.getByRole('button', { name: 'Enregistrer le dossier de contrat', exact: true }).click(); await confirm()
-  await page.getByRole('button', { name: 'Conditions financières restreintes', exact: true }).click()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le dossier de contrat', exact: true })); await confirm()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Conditions financières restreintes', exact: true }))
   form = page.getByRole('form', { name: 'Enregistrer les conditions financières', exact: true })
   await expect(form.getByLabel('Rémunération', { exact: true })).toBeEnabled()
   await form.getByLabel('Rémunération', { exact: true }).fill('123456789012.99')
   await form.getByLabel('Prime', { exact: true }).fill('1500.01'); await form.getByLabel('Part des gains (%)').fill('12.50')
   await form.getByLabel('Périodicité de la rémunération').selectOption('monthly')
   await form.getByLabel('Modalités de paiement sensibles').fill('<script>PRIVATE_FINANCE</script>')
-  await form.getByRole('button', { name: 'Enregistrer les conditions financières', exact: true }).click(); await confirm()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer les conditions financières', exact: true })); await confirm()
   await transition('in_review')
   actor = 42; confirmed = false; await open()
   await transition('approved'); await transition('sent')
@@ -116,7 +117,7 @@ test('contrat financier : préparation, approbation, signature distincte et lect
   actor = 44; permissions = ['organization.view', 'administrative.read']; confirmed = false; await open()
   await expect(page.getByRole('button', { name: 'Conditions financières restreintes', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Documents et avenants', exact: true })).toHaveCount(0)
-  await expect(page.getByText('Les documents de ce dossier nécessitent une habilitation de lecture financière.')).toBeVisible()
+  await expect(page.getByText('Les documents de ce dossier nécessitent une habilitation de lecture financière.').filter({ visible: true })).toBeVisible()
   await expect(page.getByText('123456789012.99')).toHaveCount(0)
   expect(financialReads).toBe(readsBeforeCoach)
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import type { Page } from '../../api/tenancy'
 import { communicationText as text, communicationDate as date, type AnnouncementComment } from '../../api/communication'
 import { Button } from '../Button'
@@ -23,7 +24,7 @@ export function ContextDiscussion(props: Props) {
   if (!permissions.includes('communication.read') || !permissions.includes(required)) return null
   return <div className="grid min-w-0 gap-3">
     <Button disabled={props.disabled} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'closeDiscussion' : 'openDiscussion')}</Button>
-    {open && <Discussion key={props.active.context!.organization_id + props.type + props.id + props.active.revision} {...props} />}
+    {open && <WorkspaceEditor title={text('discussion')} onClose={() => setOpen(false)} disabled={props.disabled}><Discussion key={props.active.context!.organization_id + props.type + props.id + props.active.revision} {...props} /></WorkspaceEditor>}
   </div>
 }
 

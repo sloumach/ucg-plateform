@@ -1,4 +1,5 @@
 import { t } from '../i18n/fr'
+import { getLanguage } from '../i18n/language'
 import type { ApiNotification, ApiSuccessResponse } from './contracts'
 import { apiClientErrorFromResponse } from './errors'
 import type { MfaStatus } from './mfa'
@@ -23,7 +24,7 @@ export async function getCurrentUser(
 ): Promise<AuthenticatedUser | null> {
   const response = await fetch(`${apiBaseUrl}/auth/me`, {
     credentials: 'include',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'Accept-Language': getLanguage() },
     signal,
   })
 
@@ -151,6 +152,7 @@ export function mutationHeaders(): Record<string, string> {
 
   return {
     Accept: 'application/json',
+    'Accept-Language': getLanguage(),
     'Content-Type': 'application/json',
     ...(csrfToken ? { 'X-XSRF-TOKEN': decodeURIComponent(csrfToken) } : {}),
   }

@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 import type { MatchRecord, MatchResult, MatchResultEvent, MatchResultAction } from '../../src/api/matches'
 
@@ -59,46 +60,46 @@ test('deux comptes, proposition, approbation, contestation, nouvelle preuve et c
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=matchs')
   const panel = page.getByRole('region', { name: 'Scrims et matchs' }), results = panel.getByRole('region', { name: 'Résultats et validation', exact: true })
-  const open = async () => { await panel.getByRole('button', { name: 'Ouvrir les matchs' }).click(); await panel.getByRole('button', { name: 'Résultats et validation', exact: true }).click() }
+  const open = async () => { await expect(page.getByRole('region', { name: "Scrims et matchs", exact: true })).toBeVisible(); await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Résultats et validation', exact: true })) }
   await open(); expect(reads).toBeGreaterThan(0)
   const submit = async (reference: string) => {
     const form = results.getByRole('form', { name: 'Soumettre le résultat' })
     await form.getByLabel('Référence de preuve').fill(reference)
     await form.getByLabel('Je confirme que cette preuve est conservée et consultable par l’approbateur habilité.').check()
     await form.getByLabel('Motif de la proposition ou de la décision').fill('Résultat proposé selon la preuve conservée.')
-    await form.getByRole('button', { name: 'Soumettre le résultat' }).click()
-    await results.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(results).toHaveCount(0)
+    await clickWorkspaceAction(page, form.getByRole('button', { name: 'Soumettre le résultat' }))
+    await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(results).toHaveCount(0)
   }
   await submit(proof)
-  await panel.getByRole('button', { name: 'Résultats et validation', exact: true }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Résultats et validation', exact: true }))
   await expect(results.getByRole('button', { name: 'Approuver le résultat', exact: true })).toHaveCount(0)
   actor = 45; confirmed = false; await page.reload(); await open()
   const approve = async () => {
-    await results.getByRole('button', { name: 'Approuver le résultat', exact: true }).click()
+    await clickWorkspaceAction(page, results.getByRole('button', { name: 'Approuver le résultat', exact: true }))
     const form = results.getByRole('form', { name: 'Approuver le résultat' })
     await form.getByLabel('J’ai personnellement consulté la preuve et vérifié le résultat proposé.').check()
     await form.getByLabel('Motif de la proposition ou de la décision').fill('Preuve consultée et résultat conforme.')
-    await form.getByRole('button', { name: 'Approuver le résultat' }).click(); await results.getByRole('button', { name: 'Confirmer et continuer' }).click()
+    await clickWorkspaceAction(page, form.getByRole('button', { name: 'Approuver le résultat' })); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' }))
   }
   await approve(); await expect(results).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Résultats et validation', exact: true }).click()
-  await results.getByRole('button', { name: 'Contester le résultat', exact: true }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Résultats et validation', exact: true }))
+  await clickWorkspaceAction(page, results.getByRole('button', { name: 'Contester le résultat', exact: true }))
   const dispute = results.getByRole('form', { name: 'Contester le résultat' })
   await dispute.getByLabel('Motif de la proposition ou de la décision').fill('La preuve doit être complétée et vérifiée de nouveau.')
-  await dispute.getByRole('button', { name: 'Contester le résultat' }).click(); await results.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(results).toHaveCount(0)
+  await clickWorkspaceAction(page, dispute.getByRole('button', { name: 'Contester le résultat' })); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(results).toHaveCount(0)
   actor = 42; confirmed = false; await page.reload(); await open(); await submit('Nouveau rapport conservé R-43')
   actor = 45; confirmed = false; await page.reload(); await open()
-  await expect(results.getByText('Nouveau rapport conservé R-43', { exact: true })).toBeVisible()
+  await expect(results.getByText('Nouveau rapport conservé R-43', { exact: true }).filter({ visible: true })).toBeVisible()
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await results.screenshot({ path: 'reports/match004-mobile-' + width + '.png', style: 'header, [aria-label="Notifications"] { visibility: hidden !important; }' })
   }
-  await results.getByRole('button', { name: 'Page 4', exact: true }).click()
-  await expect(results.getByText('Référence de preuve : ' + proof, { exact: true })).toBeVisible()
+  await clickWorkspaceAction(page, results.getByRole('button', { name: 'Page 4', exact: true }))
+  await expect(results.getByText('Référence de preuve : ' + proof, { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(results.getByRole('form')).toHaveCount(0)
-  await results.getByRole('button', { name: 'Page 1', exact: true }).click()
+  await clickWorkspaceAction(page, results.getByRole('button', { name: 'Page 1', exact: true }))
   stale = true; await approve()
-  await expect(page.getByText('Le résultat a changé. Rechargez avant de décider.').first()).toBeVisible()
+  await expect(page.getByText('Le résultat a changé. Rechargez avant de décider.').first().filter({ visible: true })).toBeVisible()
   await expect(panel.locator('script,img,iframe')).toHaveCount(0)
   expect(writes).toBe(5); expect(history).toHaveLength(4); expect(errors).toEqual([])
 })

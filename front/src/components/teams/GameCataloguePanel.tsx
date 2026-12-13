@@ -1,3 +1,7 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceFeedback } from '../layout/WorkspaceFeedback'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { ApiFieldErrors, ApiSuccessResponse } from '../../api/contracts'
 import { tenancyRequest } from '../../api/tenancy'
@@ -16,11 +20,12 @@ import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 
 type Pending = { body: Record<string, unknown>; entry: CatalogueEntry | null; name: string; form: HTMLFormElement }
 export function GameCataloguePanel() {
-  const [open, setOpen] = useState(false), [kind, setKind] = useState<CatalogueKind>('game'), [gameId, setGameId] = useState('')
-  const [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen, isPage] = usePageDisclosure('game-catalogue'), [kind, setKind] = useRecordListState<CatalogueKind>("catalogue-jeux", "kind", 'game'), [gameId, setGameId] = useRecordListState("catalogue-jeux", "gameId", '')
+  const [page, setPage] = useRecordListState("catalogue-jeux", "page", 1), [refresh, setRefresh] = useState(0)
   const [list, setList] = useState<CataloguePage | null>(null), [choices, setChoices] = useState<GlobalChoices | null>(null)
   const [editor, setEditor] = useState<CatalogueEntry | 'new' | null>(null), [pending, setPending] = useState<Pending | null>(null)
   const [confirmed, setConfirmed] = useState(false), [busy, setBusy] = useState(false), [loading, setLoading] = useState(false)
+  const [feedbackForm, setFeedbackForm] = useState<HTMLFormElement | null>(null)
   const [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
   const alive = useRef(true), region = useRef<HTMLDivElement>(null), returnFocus = useRef<HTMLElement | null>(null)
   const { notify } = useNotifications()
@@ -47,6 +52,7 @@ export function GameCataloguePanel() {
   const blocked = busy || loading || pending !== null
   function propose(event: FormEvent<HTMLFormElement>, body: Record<string, unknown>) {
     event.preventDefault()
+    setFeedbackForm(event.currentTarget)
     if (!list || editor === null || blocked) return
     setError(null); setConfirmed(false)
     returnFocus.current = event.currentTarget.querySelector('button[type="submit"]')
@@ -76,11 +82,11 @@ export function GameCataloguePanel() {
       }
     } finally { if (alive.current) setBusy(false) }
   }
-  return <section aria-label={t('games.globalTitle')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <Button disabled={blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? t('games.close') : t('games.globalTitle')}</Button>
+  return <section aria-label={t('games.globalTitle')} className="ui-panel grid min-w-0 gap-4 p-4"><RecordScope scope="catalogue-jeux" loading={loading} disabled={blocked}>
+    {!isPage && <Button disabled={blocked} aria-expanded={open} onClick={() => setOpen((value) => !value)}>{open ? t('games.close') : t('games.globalTitle')}</Button>}
     {open && <>
       <p className="text-sm text-slate-300">{t('games.globalHint')}</p>
-      <div hidden={editor !== null} className="grid min-w-0 items-start gap-3 sm:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-3 sm:grid-cols-2">
       <SelectField name="catalogue_kind" title={t('games.kind')} value={kind} disabled={blocked}
         onChange={(value) => { setKind(value as CatalogueKind); setPage(1); setGameId(''); setEditor(null) }}>
         {catalogueKinds.map((value) => <option key={value} value={value}>{kindLabel(value)}</option>)}
@@ -91,34 +97,36 @@ export function GameCataloguePanel() {
       </SelectField>}
       </div>
       {loading && <p role="status">{t('games.loading')}</p>}
-      {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
-      {pending && <div ref={region} tabIndex={-1} role="region" aria-label={t('games.globalConfirmTitle')} className="ui-confirmation grid min-w-0 gap-3">
+      {error && <WorkspaceFeedback form={feedbackForm}><Alert tone="error" title={error.message} requestId={error.requestId} /></WorkspaceFeedback>}
+      <WorkspaceFeedback form={feedbackForm} title={t('games.globalConfirmTitle')} onClose={pending ? () => setPending(null) : undefined} disabled={busy}>{pending && <div ref={region} tabIndex={-1} role="region" aria-label={t('games.globalConfirmTitle')} className="ui-confirmation grid min-w-0 gap-3">
         <p className="break-words [overflow-wrap:anywhere]">{t(pending.entry ? 'games.globalConfirmMessage' : kind === 'game' ? 'games.globalConfirmCreate' : 'games.globalConfirmAddReference', { name: pending.name })}</p>
         <label className="flex items-start gap-2"><input type="checkbox" checked={confirmed} disabled={busy}
           onChange={(event) => setConfirmed(event.target.checked)} />{t('games.globalConfirmCheckbox')}</label>
         <div className="flex flex-wrap gap-3"><Button disabled={!confirmed} isLoading={busy} loadingLabel={t('tenant.busy')} onClick={() => void save()}>{t('games.globalConfirm')}</Button>
           <Button disabled={busy} onClick={() => setPending(null)}>{t('tenant.cancel')}</Button></div>
-      </div>}
-      {list && <div hidden={editor !== null} className="grid min-w-0 gap-3">
+      </div>}</WorkspaceFeedback>
+      {list && <div className="grid min-w-0 gap-3">
         {!list.meta.can_manage && <p>{t('games.readOnly')}</p>}
         {list.meta.can_manage && <Button variant="primary" className="justify-self-start" disabled={blocked} onClick={() => { setError(null); setEditor('new') }}>{t('games.create')}</Button>}
-        <ul className="ui-card-grid">{list.data.map((entry) => <li key={entry.id} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
-          <div className="min-w-0"><h3 className="font-semibold wrap-anywhere">{entry.name}</h3>
+        <ul className="ui-card-grid">{list.data.map((entry) => <RecordCard key={entry.id} id={"card0:" + String(entry.id)} title={<>{entry.name}</>} preview={<><div className="min-w-0"><RecordTitle level={3} className="font-semibold wrap-anywhere">{entry.name}</RecordTitle>
+            <p className="text-sm text-muted wrap-anywhere">{entry.key} · {entry.active ? t('games.available') : t('games.retired')}</p>
+          </div></>} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4" disabled={blocked}>
+          <div className="min-w-0"><RecordTitle level={3} className="font-semibold wrap-anywhere">{entry.name}</RecordTitle>
             <p className="text-sm text-muted wrap-anywhere">{entry.key} · {entry.active ? t('games.available') : t('games.retired')}</p>
           </div>
           {list.meta.can_manage && <Button disabled={blocked} onClick={() => { setError(null); setEditor(entry) }}>{t('games.edit')}</Button>}
-        </li>)}</ul>
+        </RecordCard>)}</ul>
         {list.data.length === 0 && <p className="ui-state text-sm">{t('games.empty')}</p>}
         <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={setPage} />
       </div>}
-      {editor && choices && list?.meta.can_manage && <WorkspaceEditor title={editor === 'new' ? t('games.create') : t('games.edit') + ' · ' + editor.name}>
+      {editor && choices && list?.meta.can_manage && <WorkspaceEditor title={editor === 'new' ? t('games.create') : t('games.edit') + ' · ' + editor.name} onClose={() => setEditor(null)} disabled={blocked}>
         <GameCatalogueForm key={editor === 'new' ? 'new:' + kind + ':' + gameId : editor.id + ':' + editor.version}
         entry={editor === 'new' ? null : editor} kind={kind} gameId={gameId} choices={choices} disabled={blocked}
         errors={error?.fieldErrors ?? {}} onSubmit={propose} onCancel={() => setEditor(null)} />
       </WorkspaceEditor>}
       {error && !editor && <Button disabled={blocked} onClick={() => setRefresh((value) => value + 1)}>{t('games.reload')}</Button>}
     </>}
-  </section>
+  </RecordScope></section>
 }
 
 function GameCatalogueForm({ entry, kind, gameId, choices, disabled, errors, onSubmit, onCancel }: {

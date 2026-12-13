@@ -1,3 +1,7 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { t as workspaceText } from '../../i18n/fr'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useState } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import { availabilityText as text, availabilityStatuses, type Availability, type AvailabilityPage } from '../../api/availability'
@@ -19,8 +23,8 @@ import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 type Props = { active: ActiveOrganization; disabled: boolean; onInvalid: () => void }
 export function AvailabilityPanel({ active, disabled, onInvalid }: Props) {
   const permissions = active.context?.permissions ?? [], canSelf = permissions.includes('availability.self'), canRead = permissions.includes('availability.read')
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState(() => ({ ...defaultCalendarWindow(), timezone: '', status: '', collective: !canSelf && canRead, cancelled: false, person: '' }))
+  const [open, setOpen, isPage] = usePageDisclosure('disponibilites'), [page, setPage] = useRecordListState("disponibilites", "page", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState("disponibilites", "filters", () => ({ ...defaultCalendarWindow(), timezone: '', status: '', collective: !canSelf && canRead, cancelled: false, person: '' }))
   const [person, setPerson] = useState(''), [collective, setCollective] = useState(!canSelf && canRead)
   const [editor, setEditor] = useState<Availability | 'new' | null>(null), [history, setHistory] = useState<string | null>(null)
   const root = 'tenants/' + active.context!.organization_id + '/calendar'
@@ -32,12 +36,12 @@ export function AvailabilityPanel({ active, disabled, onInvalid }: Props) {
   const blocked = disabled || mutation.blocked, meta = list?.availability, timezone = meta?.display_timezone ?? (filters.timezone || active.context!.timezone)
   const canCreate = meta && (meta.can_manage || (meta.can_self && meta.viewer_person_id !== null))
   if (!canSelf && !canRead) return null
-  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <h2 className="text-xl font-bold">{text('title')}</h2><p className="text-sm text-slate-400">{text('hint')}</p>
-    <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setEditor(null); setHistory(null) }}>{text(open ? 'close' : 'open')}</Button>
+  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4"><RecordScope scope="disponibilites" loading={loading} disabled={blocked || loading}>
+    {!isPage && <h2 className="text-xl font-bold">{text('title')}</h2>}<p className="text-sm text-slate-400">{text('hint')}</p>
+    {!isPage && <Button disabled={blocked} aria-expanded={open} onClick={() => { setOpen(!open); setEditor(null); setHistory(null) }}>{text(open ? 'close' : 'open')}</Button>}
     {open && <>
       {mutation.feedback}
-      <div hidden={editor !== null} className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4">
         <WorkspaceFilters>
           <form aria-label={text('filter')} className="ui-filters grid min-w-0 gap-3 sm:grid-cols-2" onSubmit={(event) => {
             event.preventDefault(); const values = new FormData(event.currentTarget)
@@ -64,8 +68,8 @@ export function AvailabilityPanel({ active, disabled, onInvalid }: Props) {
         {loading && <p role="status">{text('loading')}</p>}
         {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
         {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-        <ol className="ui-card-grid">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
-          <h3 className="font-bold [overflow-wrap:anywhere]">{item.person_label ?? text('unknownPerson')} · {text('status.' + item.status)}</h3>
+        <ol className="ui-card-grid">{list?.data.map((item) => <RecordCard key={item.id} id={"card0:" + String(item.id)} title={<>{item.person_label ?? text('unknownPerson')} · {text('status.' + item.status)}</>} preview={<><RecordTitle level={3} className="font-bold [overflow-wrap:anywhere]">{item.person_label ?? text('unknownPerson')} · {text('status.' + item.status)}</RecordTitle><p className="[overflow-wrap:anywhere]">{date(item.starts_at, timezone)} → {date(item.ends_at, timezone)}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={blocked || loading}>
+          <RecordTitle level={3} className="font-bold [overflow-wrap:anywhere]">{item.person_label ?? text('unknownPerson')} · {text('status.' + item.status)}</RecordTitle>
           <p className="[overflow-wrap:anywhere]">{date(item.starts_at, timezone)} → {date(item.ends_at, timezone)}</p>
           <p className="text-sm text-slate-400 [overflow-wrap:anywhere]">{text('origin')} : {item.origin_timezone} · {date(item.starts_at, item.origin_timezone)} → {date(item.ends_at, item.origin_timezone)}</p>
           {item.comment && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{item.comment}</p>}
@@ -75,11 +79,11 @@ export function AvailabilityPanel({ active, disabled, onInvalid }: Props) {
             {item.can_cancel && <form onSubmit={(event) => mutation.propose(event, text('cancel'), root + '/availabilities/' + item.id, { version: item.version, cancel: true }, true)}><Button type="submit" disabled={blocked || loading}>{text('cancel')}</Button></form>}
             {item.can_history && <Button disabled={blocked || loading} onClick={() => { setHistory(item.id); setEditor(null) }}>{text('history')}</Button>}
           </div>
-        </li>)}</ol>
+        </RecordCard>)}</ol>
         {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked || loading} onPageChange={(next) => { setPage(next); setEditor(null); setHistory(null) }} />}
       </div>
-      {history && <AvailabilityHistory key={history} {...{ active, timezone, onInvalid }} disabled={blocked} path={root + '/availabilities/' + history} onClose={() => setHistory(null)} />}
-      {editor && meta && <WorkspaceEditor title={editor === 'new' ? text('new') : text('edit')}>
+      {history && <WorkspaceEditor title={workspaceText('workspace.history')} onClose={() => setHistory(null)} disabled={blocked}><AvailabilityHistory key={history} {...{ active, timezone, onInvalid }} disabled={blocked} path={root + '/availabilities/' + history} onClose={() => setHistory(null)} /></WorkspaceEditor>}
+      {editor && meta && <WorkspaceEditor title={editor === 'new' ? text('new') : text('edit')} onClose={() => setEditor(null)} disabled={blocked}>
         <AvailabilityForm key={editor === 'new' ? 'new' : editor.id + editor.version} {...{ active, root, onInvalid }}
         item={editor === 'new' ? null : editor} disabled={blocked} viewerId={meta.viewer_person_id} defaultTimezone={meta.viewer_timezone} canSelf={meta.can_self} canManage={meta.can_manage}
         errors={mutation.errors(root + '/availabilities' + (editor === 'new' ? '' : '/' + editor.id))} onCancel={() => setEditor(null)}
@@ -87,5 +91,5 @@ export function AvailabilityPanel({ active, disabled, onInvalid }: Props) {
       </WorkspaceEditor>}
       <p className="text-sm text-slate-400">{text('limits')}</p>
     </>}
-  </section>
+  </RecordScope></section>
 }

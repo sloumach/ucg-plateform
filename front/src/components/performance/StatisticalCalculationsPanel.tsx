@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -15,7 +18,7 @@ import { apiError, shouldReloadContext } from '../people/peopleFormValues'
 
 type Props = { active: ActiveOrganization; disabled: boolean; onInvalid: () => void; selected: StatisticalObservation[]; onClear: () => void }
 export function StatisticalCalculationsPanel({ active, disabled, onInvalid, selected, onClear }: Props) {
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [metricPage, setMetricPage] = useState(1), [metric, setMetric] = useState<MetricDefinition | null>(null)
+  const [open, setOpen] = useState(false), [page, setPage] = useRecordListState("calculs", "page", 1), [metricPage, setMetricPage] = useState(1), [metric, setMetric] = useState<MetricDefinition | null>(null)
   const [refresh, setRefresh] = useState(0), [detail, setDetail] = useState<string | null>(null)
   const rights = active.context?.permissions ?? [], read = rights.includes('sports.read') && rights.includes('sports.statistics.read'), write = rights.includes('sports.write') && rights.includes('sports.statistics.write')
   const root = 'tenants/' + active.context?.organization_id + '/statistical-calculations'
@@ -29,7 +32,7 @@ export function StatisticalCalculationsPanel({ active, disabled, onInvalid, sele
   }
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
     <h2 className="font-bold">{text('title')}</h2><Button disabled={blocked} aria-expanded={open} onClick={() => setOpen(!open)}>{text(open ? 'close' : 'open')}</Button>
-    {open && <><p>{text('hint')}</p>{mutation.feedback}
+    {open && <WorkspaceEditor title={text('title')} onClose={() => setOpen(!open)} disabled={blocked}><RecordScope scope="calculs:context0" loading={list.loading} disabled={blocked}><><p>{text('hint')}</p>{mutation.feedback}
       {write && <form aria-label={text('create')} onSubmit={create} className="grid min-w-0 gap-3">
         <p>{text('selected')} : {selected.length} / 1000</p><p>{text('selectionHint')}</p>
         <Button disabled={blocked || selected.length === 0} onClick={onClear}>{text('clear')}</Button>
@@ -45,13 +48,13 @@ export function StatisticalCalculationsPanel({ active, disabled, onInvalid, sele
       <Button disabled={blocked || list.loading} onClick={() => setRefresh((n) => n + 1)}>{text('refresh')}</Button>
       {list.loading && <p role="status">{text('loading')}</p>}{list.error && <Alert tone="error" title={list.error.message} />}
       {list.list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      <ul className="ui-card-grid ui-card-grid-wide">{list.list?.data.map((row) => <li key={row.id} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]">
-        <p>{row.metric.code} · {row.cohort.source_label} · {text(row.status)}</p><Button disabled={blocked} onClick={() => setDetail(row.id)}>{text('view')} · {row.id.slice(-8)}</Button>
-      </li>)}</ul>
+      <ul className="ui-card-grid ui-card-grid-wide">{list.list?.data.map((row) => <RecordCard key={row.id} id={"card0:" + String(row.id)} title={<>{row.metric.code} · {row.cohort.source_label} · {text(row.status)}</>} preview={<><RecordTitle level={0}>{row.metric.code} · {row.cohort.source_label} · {text(row.status)}</RecordTitle></>} className="ui-card grid min-w-0 gap-2 p-3 [overflow-wrap:anywhere]" disabled={blocked}>
+        <RecordTitle level={0}>{row.metric.code} · {row.cohort.source_label} · {text(row.status)}</RecordTitle><Button disabled={blocked} onClick={() => setDetail(row.id)}>{text('view')} · {row.id.slice(-8)}</Button>
+      </RecordCard>)}</ul>
       {list.list && <Pagination currentPage={list.list.meta.current_page} totalPages={list.list.meta.last_page} disabled={blocked || list.loading} onPageChange={(next) => { setPage(next); setDetail(null) }} />}
-      {detail && <CalculationDetail key={detail + ':' + refresh} {...{ active, onInvalid }} id={detail} root={root} disabled={blocked} write={write}
-        onRecalculate={(event, row) => mutation.propose(event, text('recalculate'), root + '/' + row.id + '/recalculate', { version: row.version, confirm: true })} />}
-    </>}
+      {detail && <WorkspaceEditor onClose={() => setDetail(null)} disabled={blocked}><CalculationDetail key={detail + ':' + refresh} {...{ active, onInvalid }} id={detail} root={root} disabled={blocked} write={write}
+        onRecalculate={(event, row) => mutation.propose(event, text('recalculate'), root + '/' + row.id + '/recalculate', { version: row.version, confirm: true })} /></WorkspaceEditor>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 function CalculationDetail({ active, onInvalid, id, root, disabled, write, onRecalculate }: { active: ActiveOrganization; onInvalid: () => void; id: string; root: string; disabled: boolean; write: boolean; onRecalculate: (event: FormEvent<HTMLFormElement>, row: StatisticalCalculation) => void }) {

@@ -46,9 +46,10 @@ final readonly class ClientOnboardingService
                 'expires_at' => now()->addHour()->getTimestamp(), 'data' => $data,
             ], JSON_THROW_ON_ERROR));
         });
-        $url = rtrim((string) config('identity.frontend_url'), '/').'/#client_setup='.rawurlencode($token);
+        $language = (string) $input['language'];
+        $url = rtrim((string) config('identity.frontend_url'), '/').'/'.($language === 'en' ? '?lang=en' : '').'#client_setup='.rawurlencode($token);
 
-        return $this->delivery->send((string) $input['email'], (string) $input['client_name'], (string) $input['name'], $url);
+        return $this->delivery->send((string) $input['email'], (string) $input['client_name'], (string) $input['name'], $url, $language);
     }
 
     public function activate(string $token, string $password, string $requestId): Organization

@@ -1,4 +1,9 @@
+import { englishMessages } from './en'
+import { getLanguage } from './language'
+
 export const frenchMessages = {
+  'language.label': 'Langue de l’interface',
+  'language.organization': 'Langue de l’organisation',
   'coaching.panel': 'Objectifs et feedback', 'coaching.close': 'Fermer les objectifs',
   'coaching.hint': 'Objectifs pédagogiques du cycle. Le feedback partagé est accessible aux inscrits concernés ; les notes internes ont une permission distincte.',
   'coaching.personal': 'Mes objectifs et retours', 'coaching.closePersonal': 'Fermer mes objectifs',
@@ -596,7 +601,19 @@ export const frenchMessages = {
   'matches.responsible': 'Responsable du match', 'matches.origin': 'Fuseau d’origine', 'matches.visibility': 'Visibilité du match',
   'matches.visibility.private': 'Privé : créateur, responsable et personnes inscrites', 'matches.visibility.team': 'Équipes participantes', 'matches.visibility.organization': 'Lecteurs sportifs de l’organisation',
   'matches.confirmSharing': 'Je confirme le partage interne du dossier et de ses participants',
-  'matches.participants': 'Participants du match', 'matches.participantsHint': 'Deux participants pour BO1/BO3/BO5 ; de 2 à 100 pour les autres formats. Un adversaire externe doit déjà disposer d’un instantané autorisé.',
+  'matches.participants': 'Participants du match', 'matches.participantsHint': 'Ajoutez les équipes ou joueurs qui s’affrontent. Deux participants pour BO1/BO3/BO5 ; de 2 à 100 pour les autres formats.',
+  'matches.chooseGameFirst': 'Choisissez le jeu du match juste au-dessus pour afficher les équipes, les adversaires et les joueurs disponibles.',
+  'matches.gameRequired': 'Choisissez d’abord le jeu',
+  'matches.participantsAdded': 'Participants ajoutés au match', 'matches.noParticipantsAdded': 'Aucun participant ajouté. Utilisez les choix ci-dessus pour préparer la rencontre.',
+  'matches.picker.title.team': 'Nos équipes', 'matches.picker.title.opponent_snapshot': 'Adversaires externes', 'matches.picker.title.person': 'Joueurs de l’organisation',
+  'matches.picker.hint.team': 'Ajoutez une équipe de votre organisation, par exemple votre équipe MLBB.',
+  'matches.picker.hint.opponent_snapshot': 'Ajoutez un adversaire déjà enregistré et autorisé pour les matchs.',
+  'matches.picker.hint.person': 'Ajoutez un joueur, notamment pour une rencontre individuelle ou un lobby.',
+  'matches.picker.choice.team': 'Choisir notre équipe', 'matches.picker.choice.opponent_snapshot': 'Choisir un adversaire', 'matches.picker.choice.person': 'Choisir un joueur',
+  'matches.picker.add.team': 'Ajouter notre équipe', 'matches.picker.add.opponent_snapshot': 'Ajouter l’adversaire', 'matches.picker.add.person': 'Ajouter le joueur',
+  'matches.picker.empty.team': 'Aucune équipe disponible pour ce jeu. Vérifiez vos équipes dans la page Équipes.',
+  'matches.picker.empty.opponent_snapshot': 'Aucun adversaire autorisé disponible pour ce jeu. Vérifiez sa fiche et son autorisation dans la page Adversaires.',
+  'matches.picker.empty.person': 'Aucun joueur disponible dans votre organisation.',
   'matches.participantKind': 'Nature du participant', 'matches.source.person': 'Personne interne', 'matches.source.team': 'Équipe interne', 'matches.source.opponent_snapshot': 'Instantané d’adversaire',
   'matches.participantChoice': 'Participant à ajouter', 'matches.add': 'Ajouter ce participant', 'matches.remove': 'Retirer le participant',
   'matches.select': 'Choisir une référence', 'matches.storedReference': 'Référence conservée', 'matches.loadingChoices': 'Chargement des références…',
@@ -2244,23 +2261,58 @@ export const frenchMessages = {
   'clients.activate': 'Créer mon compte et mon organisation',
   'clients.activated': 'Votre compte et votre organisation sont créés. Connectez-vous avec votre adresse e-mail et votre mot de passe, puis activez la double authentification.',
   'clients.back': 'Revenir à l’application',
+  'workspace.group.sport': 'Sport et équipes',
+  'workspace.group.collaboration': 'Collaboration',
+  'workspace.group.management': 'Gestion et pilotage',
+  'workspace.group.administration': 'Administration',
+  'workspace.group.personal': 'Mon espace',
+  'workspace.group.platform': 'Plateforme',
+  'workspace.page.teams': 'Équipes',
+  'workspace.page.people': 'Joueurs et staff',
+  'workspace.page.calendar': 'Calendrier',
+  'workspace.page.invitations': 'Mes convocations',
+  'workspace.page.calendarChanges': 'Notifications de planning',
+  'workspace.page.calendarFeed': 'Mon calendrier ICS',
+  'workspace.page.resources': 'Ressources réservables',
+  'workspace.menu': 'Menu',
+  'workspace.closeMenu': 'Fermer le menu',
+  'workspace.closeDialog': 'Fermer la fenêtre',
+  'workspace.details': 'Détails',
+  'records.page': 'Fiche détaillée',
+  'records.back': 'Retour à la liste',
+  'records.open': 'Ouvrir la fiche',
+  'records.loading': 'Chargement de la fiche…',
+  'records.unavailable': 'Cette fiche n’est plus accessible dans cette liste.',
+  'records.unavailableHint': 'Revenez à la liste pour actualiser les éléments disponibles.',
+  'workspace.history': 'Historique',
+  'workspace.mobileNavigation': 'Navigation mobile',
+  'workspace.skipToContent': 'Aller au contenu',
+  'workspace.searchPages': 'Rechercher une page…',
+  'workspace.searchResults': 'Pages accessibles',
+  'workspace.searchCount': ':count page(s) trouvée(s)',
+  'workspace.noPage': 'Aucune page accessible ne correspond.',
+  'workspace.changeOrganization': 'Changer d’organisation',
+  'workspace.chooseOrganization': 'Choisir une organisation',
+  'workspace.openProfile': 'Ouvrir mon profil',
+  'workspace.teamSections': 'Rubriques de l’équipe',
+  'workspace.teamRoster': 'Effectif',
+  'workspace.teamLineups': 'Compositions',
 } as const
 
 export type TranslationKey = keyof typeof frenchMessages
 
 type TranslationValues = Record<string, string | number>
 
+const english: Partial<Record<TranslationKey, string>> = englishMessages
+
 export function translate(
   key: TranslationKey,
   values: TranslationValues = {},
 ): string {
-  let message: string = frenchMessages[key]
-
-  for (const [placeholder, value] of Object.entries(values)) {
-    message = message.replaceAll(`:${placeholder}`, String(value))
-  }
-
-  return message
+  const message = (getLanguage() === 'en' ? english[key] : undefined) ?? frenchMessages[key]
+  return message.replace(/:([a-zA-Z_][\w]*)/g, (placeholder, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+  )
 }
 
 export const t = translate

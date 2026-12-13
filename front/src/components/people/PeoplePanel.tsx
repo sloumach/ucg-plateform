@@ -43,7 +43,7 @@ export function PeoplePanel({ active, disabled: parentDisabled, onInvalid }: {
   const read = useRef<AbortController | null>(null)
   const generation = useRef(0)
   const alive = useRef(true)
-  const details = useRef<HTMLElement>(null)
+  const returnFocus = useRef<HTMLButtonElement | null>(null)
   const onSaved = () => { setEditing(undefined); setPerson(null); setRefresh((value) => value + 1) }
   const mutation = usePeopleMutation(active, onSaved, onInvalid)
 
@@ -76,10 +76,17 @@ export function PeoplePanel({ active, disabled: parentDisabled, onInvalid }: {
     void Promise.resolve().then(() => { if (!disposed) void load() })
     return () => { disposed = true; alive.current = false; cancelReads() }
   }, [load, refresh, cancelReads])
-  useEffect(() => { if (person && editing === undefined) details.current?.focus() }, [person, editing])
 
-  async function open(id: string) {
+  useEffect(() => {
+    if (!person && editing === undefined && !loading && returnFocus.current?.isConnected) {
+      returnFocus.current.focus({ preventScroll: true })
+      returnFocus.current = null
+    }
+  }, [person, editing, loading])
+
+  async function open(id: string, trigger: HTMLButtonElement) {
     if (!organizationId) return
+    returnFocus.current = trigger
     const current = ++generation.current
     read.current?.abort()
     const controller = new AbortController(); read.current = controller
@@ -108,7 +115,7 @@ export function PeoplePanel({ active, disabled: parentDisabled, onInvalid }: {
       { key: 'name', header: label('last_name'), render: (row: Person) => [row.first_name, row.last_name].filter(Boolean).join(' ') || label('none') },
       { key: 'email', header: label('contact_email'), render: (row: Person) => row.contact_email || label('none') },
     ] : []),
-    { key: 'open', header: label('id'), render: (row) => <Button disabled={disabled} onClick={() => void open(row.id)}>{t('people.open', { name: row.pseudonym ?? row.last_name ?? row.id })}</Button> },
+    { key: 'open', header: label('id'), render: (row) => <Button disabled={disabled} onClick={(event) => void open(row.id, event.currentTarget)}>{t('people.open', { name: row.pseudonym ?? row.last_name ?? row.id })}</Button> },
   ]
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -133,7 +140,7 @@ export function PeoplePanel({ active, disabled: parentDisabled, onInvalid }: {
     </div>
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
     {mutation.feedback}
-    <div hidden={editing !== undefined} className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4">
       <PersonImportsPanel key={'imports-' + organizationId + revision} active={active} disabled={disabled} onInvalid={onInvalid} onImported={() => setRefresh((value) => value + 1)} />
       {!canRead && <p>{t('people.noRead')}</p>}
       {canRead && <WorkspaceFilters>
@@ -158,11 +165,12 @@ export function PeoplePanel({ active, disabled: parentDisabled, onInvalid }: {
       {data && <><DataTable caption={label('title')} columns={columns} rows={data.data} rowKey={(row) => row.id} emptyTitle={label('empty')} emptyDescription={label('emptyHint')} />
         <Pagination currentPage={data.meta.current_page} totalPages={data.meta.last_page} disabled={disabled} onPageChange={setPage} /></>}
     </div>
-    {(person || editing !== undefined) && <section ref={details} tabIndex={-1} aria-label={label('edit')} className="grid min-w-0 scroll-mt-36 gap-4">
-      <div className="flex flex-wrap gap-3"><Button disabled={disabled} onClick={() => { setPerson(null); setEditing(undefined) }}>{label('close')}</Button>
+    {(person || editing !== undefined) && <WorkspaceEditor title={editing !== undefined ? editing ? label('edit') + ' · ' + editing.pseudonym : t('people.create') : person?.pseudonym ?? person?.last_name ?? label('edit')} onClose={() => { setPerson(null); setEditing(undefined) }} disabled={disabled} closeLabel={label('close')}>
+      <section aria-label={label('edit')} className="grid min-w-0 gap-4">
+      <div className="flex flex-wrap gap-3">
         {person && editing === undefined && ((sports && sportsWrite) || (administrative && administrativeWrite)) && <Button disabled={disabled} onClick={() => setEditing(person)}>{label('edit')}</Button>}
       </div>
-      {editing !== undefined ? <WorkspaceEditor title={editing ? label('edit') + ' · ' + editing.pseudonym : t('people.create')}>
+      {editing !== undefined ? <>
         <form key={editing?.version ?? 'new'} noValidate aria-label={label('save')} className="ui-editor grid p-4 min-w-0 grid-cols-1 gap-3 md:grid-cols-2" onSubmit={(event) => {
         const values = changedValues(event.currentTarget, editing)
         mutation.propose(event, label('save') + ' — ' + (editing?.pseudonym ?? values.pseudonym ?? editing?.id ?? ''), path, { ...values, ...(editing ? { version: editing.version } : {}) }, editing !== null)
@@ -171,13 +179,14 @@ export function PeoplePanel({ active, disabled: parentDisabled, onInvalid }: {
         <p className="text-sm text-slate-400 md:col-span-2">{label('statusHint')} {editorFields.includes('user_id') && label('linkHint')}</p>
         <div className="flex flex-wrap gap-3"><Button variant="primary" type="submit" disabled={disabled}>{label('save')}</Button><Button disabled={disabled} onClick={() => setEditing(undefined)}>{t('tenant.cancel')}</Button></div>
       </form>
-      </WorkspaceEditor> : person && <>
+      </> : person && <>
         <SelectField name="detail_view" title={label('view')} value={view} onChange={(value) => setView(value as PeopleView)} disabled={disabled}>
           <option value="general">{label('general')}</option>{sports && <option value="sports">{label('sports')}</option>}{administrative && <option value="administrative">{label('administrative')}</option>}
         </SelectField>
         <dl className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">{fields.filter((name) => Object.hasOwn(person, name)).map((name) => <div key={name} className="min-w-0"><dt className="text-sm text-slate-400">{label(name)}</dt><dd className="whitespace-pre-wrap break-words">{name === 'status' ? label('status.' + person.status) : String(person[name] ?? label('none'))}</dd></div>)}</dl>
         <PersonLifecyclePanel key={person.id} active={active} person={person} view={view} catalogue={catalogue} disabled={disabled} onInvalid={onInvalid} onClosed={setClosed} />
       </>}
-    </section>}
+      </section>
+    </WorkspaceEditor>}
   </section>
 }

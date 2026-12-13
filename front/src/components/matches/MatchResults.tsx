@@ -1,3 +1,4 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useState } from 'react'
 import type { ActiveOrganization } from '../../api/tenancy'
 import type { MatchRecord, MatchResult, MatchResultEvent, MatchResultPage, MatchResultOutcome } from '../../api/matches'
@@ -67,7 +68,7 @@ export function MatchResults({ active, item, root, management, disabled, onInval
         <Button key={action} disabled={blocked} onClick={() => setReviewAction(action)}>{text('results.' + action)}</Button>
       ))}
     </div>}
-    {reviewAction && actions.includes(reviewAction) && <form key={reviewAction} aria-label={text('results.' + reviewAction)} className="ui-editor grid min-w-0 gap-3 p-3" onSubmit={(event) => {
+    {reviewAction && actions.includes(reviewAction) && <WorkspaceEditor title={text('results.' + reviewAction)} onClose={() => setReviewAction(null)} disabled={blocked}><form key={reviewAction} aria-label={text('results.' + reviewAction)} className="ui-editor grid min-w-0 gap-3 p-3" onSubmit={(event) => {
       const values = new FormData(event.currentTarget)
       mutation.propose(event, text('results.' + reviewAction), path + (reviewAction === 'approve' ? '/approvals' : '/disputes'), { ...common(values), submission_id: result?.submission?.id,
         ...(reviewAction === 'approve' ? { confirm_evidence: values.has('confirm_evidence') } : {}) })
@@ -80,7 +81,7 @@ export function MatchResults({ active, item, root, management, disabled, onInval
         <Button type="submit" variant="primary" disabled={blocked}>{text('results.' + reviewAction)}</Button>
         <Button disabled={blocked} onClick={() => setReviewAction(null)}>{t('tenant.cancel')}</Button>
       </div>
-    </form>}
+    </form></WorkspaceEditor>}
     {list?.data.length === 0 && <p>{text('results.empty')}</p>}
     <ol className="grid min-w-0 gap-3">{list?.data.map((event) => <li key={event.id} className="ui-card grid min-w-0 gap-2 p-3">
       <h4 className="font-bold">#{event.number} · {text('results.action.' + event.action)}</h4>

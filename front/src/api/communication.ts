@@ -1,3 +1,4 @@
+import { getFormatLocale } from '../i18n/language'
 import { t, type TranslationKey } from '../i18n/fr'
 export type Announcement = {
   id: string; title: string; body: string; discussion?: boolean; target_type: 'organization' | 'team' | 'game' | 'role' | 'event' | 'match' | 'session' | 'task'; target_id: string | null
@@ -11,5 +12,5 @@ export type WorkTask = { id: string; title: string; description: string | null; 
 export function taskText(key: string) { return t(('tasks.' + key) as TranslationKey) }
 export function communicationText(key: string) { return t(('communication.' + key) as TranslationKey) }
 export function communicationDate(value: string, timezone: string) {
-  return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value))
+  return new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value))
 }

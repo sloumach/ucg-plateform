@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'list_min' => 'The value is too short or less than :min.',
+    'list_max' => 'The authorized limit of :max is exceeded.',
+    'created' => 'The person card was created.',
+    'updated' => 'The person card has been updated.',
+    'archived' => 'The card is hidden. Its information shall be kept without any time limit.',
+    'restored' => 'The plug is again visible. His departure remains recorded.',
+    'archive_state_conflict' => 'The card is already in this state. Reload the list.',
+    'archive_departure_required' => 'Record the departure and close the bonds before you hide this record.',
+    'immutable' => 'The identifier and organization of the card shall be untimely.',
+    'history_retained' => 'The card must be kept. Use its status to preserve the history.',
+    'stale' => 'This file has been amended. Recharge it before you try again.',
+    'account_unavailable' => 'This account cannot be linked in this organization.',
+    'account_duplicate' => 'This account is already linked to a card in this organization.',
+    'validation' => [
+        'required' => 'This field is mandatory.',
+        'accepted' => 'Explicitly confirm this operation.',
+        'string' => 'This field must be a text.',
+        'max' => 'This field must not exceed :max characters.',
+        'choice' => 'The selected value is not allowed.',
+        'integer' => 'This field must be an integer.',
+        'min' => 'The value must be at least :min.',
+        'format' => 'The format of this field is invalid.',
+        'timezone' => 'The time zone is invalid.',
+        'email' => 'The e-mail address is invalid.',
+        'uuid' => 'The identifier must be a valid UUID.',
+        'immutable' => 'This field cannot be provided.',
+        'empty' => 'Indicate at least one field to be changed.',
+    ],
+];

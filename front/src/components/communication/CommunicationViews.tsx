@@ -1,3 +1,6 @@
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
 import { useState, type FormEvent } from 'react'
 import { ContextDiscussion } from './ContextDiscussion'
 import type { ApiClientError } from '../../api/errors'
@@ -43,21 +46,21 @@ export function CommentThread({ active, root, item, management, onInvalid, disab
   </section>
 }
 export function CommunicationInbox({ active, root, onInvalid, disabled, refresh, onRead }: CommunicationProps & { root: string; refresh: number; onRead: (event: FormEvent<HTMLFormElement>, id: string) => void }) {
-  const [page, setPage] = useState(1), [unread, setUnread] = useState(false), [selected, setSelected] = useState<string | null>(null)
+  const [page, setPage] = useRecordListState("messages", "page", 1), [unread, setUnread] = useRecordListState('messages', 'unread', false), [selected, setSelected] = useState<string | null>(null)
   const { list, loading, error } = usePartnershipList<CommunicationEvent>(root + '/inbox?per_page=10&page=' + page + (unread ? '&unread=1' : ''), active, true, onInvalid, refresh)
-  return <div className="grid min-w-0 gap-3">
+  return <div className="grid min-w-0 gap-3"><RecordScope scope="messages" loading={loading} disabled={disabled}>
     <FormField name="unread" label={text('unreadOnly')} type="checkbox" checked={unread} disabled={disabled} onChange={(event) => { setUnread(event.target.checked); setPage(1); setSelected(null) }} />
     <CommunicationLoadState {...{ loading, error }} />
     {list?.data.length === 0 && <p>{text('inboxEmpty')}</p>}
-    <ul className="ui-card-grid">{list?.data.map((item) => <li key={item.id} className="ui-card grid min-w-0 gap-2 p-3">
-      <p className="font-bold [overflow-wrap:anywhere]">{item.title}</p>
+    <ul className="ui-card-grid">{list?.data.map((item) => <RecordCard key={item.id} id={"card0:" + String(item.id)} title={<>{item.title}</>} preview={<><RecordTitle level={0} className="font-bold [overflow-wrap:anywhere]">{item.title}</RecordTitle><p>{text('notification.' + item.kind)} · {date(item.created_at, active.context!.timezone)} · {text(item.read ? 'alreadyRead' : 'unread')}</p></>} className="ui-card grid min-w-0 gap-2 p-3" disabled={disabled}>
+      <RecordTitle level={0} className="font-bold [overflow-wrap:anywhere]">{item.title}</RecordTitle>
       <p>{text('notification.' + item.kind)} · {date(item.created_at, active.context!.timezone)} · {text(item.read ? 'alreadyRead' : 'unread')}</p>
       <Button disabled={disabled} onClick={() => setSelected(item.announcement_id)}>{text('openAnnouncement')}</Button>
       {!item.read && <form onSubmit={(event) => onRead(event, item.id)}><Button type="submit" disabled={disabled}>{text('read')}</Button></form>}
-    </li>)}</ul>
+    </RecordCard>)}</ul>
     {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={disabled || loading} onPageChange={(next) => { setPage(next); setSelected(null) }} />}
-    {selected && <AnnouncementPreview key={selected} {...{ active, root, disabled, onInvalid }} id={selected} />}
-  </div>
+    {selected && <WorkspaceEditor title={text('announcementDetail')} onClose={() => setSelected(null)} disabled={disabled}><AnnouncementPreview key={selected} {...{ active, root, disabled, onInvalid }} id={selected} /></WorkspaceEditor>}
+  </RecordScope></div>
 }
 function AnnouncementPreview({ active, root, id, onInvalid, disabled }: CommunicationProps & { root: string; id: string }) {
   const { data, loading, error } = useCommunicationValue<Announcement>(root + '/announcements/' + id, active, onInvalid)

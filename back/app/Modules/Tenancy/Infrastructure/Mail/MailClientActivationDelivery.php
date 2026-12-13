@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 final class MailClientActivationDelivery implements ClientActivationDelivery
 {
-    public function send(string $email, string $name, string $organization, string $url): ?string
+    public function send(string $email, string $name, string $organization, string $url, ?string $language = null): ?string
     {
         $transport = config('mail.mailers.'.config('mail.default').'.transport');
         if (in_array($transport, ['log', 'array'], true)) {
@@ -23,8 +23,8 @@ final class MailClientActivationDelivery implements ClientActivationDelivery
             throw ValidationException::withMessages(['email' => __('platform.client_mail_unavailable')]);
         }
 
-        Mail::raw(__('platform.client_mail_body', ['name' => $name, 'organization' => $organization, 'url' => $url]),
-            fn (Message $message) => $message->to($email)->subject(__('platform.client_mail_subject')));
+        Mail::raw(__('platform.client_mail_body', ['name' => $name, 'organization' => $organization, 'url' => $url], $language),
+            fn (Message $message) => $message->to($email)->subject(__('platform.client_mail_subject', [], $language)));
 
         return null;
     }

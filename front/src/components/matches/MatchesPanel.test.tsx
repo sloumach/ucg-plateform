@@ -57,8 +57,8 @@ describe('scrims et matchs', () => {
     fireEvent.change(form.getByLabelText('Début dans le fuseau d’origine'), { target: { value: '2026-10-19T10:00' } })
     fireEvent.change(form.getByLabelText('Fin dans le fuseau d’origine'), { target: { value: '2026-10-19T12:00' } })
     for (const source of [person, other, third]) {
-      await user.selectOptions(form.getByLabelText('Participant à ajouter'), source)
-      await user.click(form.getByRole('button', { name: 'Ajouter ce participant' }))
+      await user.selectOptions(form.getByLabelText('Choisir un joueur'), source)
+      await user.click(form.getByRole('button', { name: 'Ajouter le joueur' }))
     }
     await user.click(form.getByRole('button', { name: 'Enregistrer le match' }))
     expect(request.mock.calls.filter(([path, options]) => path === root && options?.method === 'POST')).toHaveLength(0)

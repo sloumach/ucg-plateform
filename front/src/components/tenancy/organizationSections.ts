@@ -25,6 +25,10 @@ export function organizationSections(context: ActiveOrganization['context']): Se
     { id: 'calendrier', label: 'tenant.sections.calendar', tools: [
       { id: 'activites', label: 'tenant.tools.activities', allowed: has('calendar.read') },
       { id: 'disponibilites', label: 'tenant.tools.availability', allowed: has('availability.self', 'availability.read') },
+      { id: 'convocations', label: 'workspace.page.invitations', allowed: has('calendar.read') },
+      { id: 'notifications-planning', label: 'workspace.page.calendarChanges', allowed: has('calendar.read') },
+      { id: 'flux-calendrier', label: 'workspace.page.calendarFeed', allowed: has('calendar.read') && has('calendar.export') },
+      { id: 'ressources', label: 'workspace.page.resources', allowed: has('calendar.read') && has('calendar.write') },
     ] },
     { id: 'matchs', label: 'tenant.sections.matches', tools: [
       { id: 'matchs', label: 'tenant.tools.matches', allowed: sports },

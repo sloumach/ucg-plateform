@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 import type { DashboardCatalogue, DashboardCard, DashboardCardDefinition } from '../../src/api/dashboards'
 
@@ -33,27 +34,27 @@ test('tableaux de bord : vues autorisées, lecture privée, erreur indépendante
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=suivi')
   const panel = page.getByRole('region', { name: 'Tableaux de bord par rôle', exact: true })
-  await panel.getByRole('button', { name: 'Ouvrir les tableaux de bord' }).click()
+  await expect(page.getByRole('region', { name: "Tableaux de bord par rôle", exact: true })).toBeVisible()
   const form = panel.getByRole('form', { name: 'Filtres du tableau de bord' })
   await expect(form.getByRole('option')).toHaveCount(1)
   await form.getByLabel('Début de la fenêtre').fill('2026-10-19'); await form.getByLabel('Fin de la fenêtre').fill('2026-10-25')
-  expect(reads).toBe(0); await form.getByRole('button', { name: 'Consulter le tableau de bord' }).click()
+  expect(reads).toBe(0); await clickWorkspaceAction(page, form.getByRole('button', { name: 'Consulter le tableau de bord' }))
   const feed = panel.getByRole('article', { name: 'Effectif actif' })
-  await expect(feed.getByText('Total accessible : 1')).toBeVisible()
+  await expect(feed.getByText('Total accessible : 1').filter({ visible: true })).toBeVisible()
   const initialReads = reads
-  await expect(feed.getByText(/Instantané actuel/)).toBeVisible()
+  await expect(feed.getByText(/Instantané actuel/).filter({ visible: true })).toBeVisible()
   const budget = panel.getByRole('article', { name: 'Budgets' })
-  await expect(budget.getByText('La source financière reste indisponible.')).toBeVisible(); await expect(budget.getByText(/Total accessible/)).toHaveCount(0)
+  await expect(budget.getByText('La source financière reste indisponible.').filter({ visible: true })).toBeVisible(); await expect(budget.getByText(/Total accessible/)).toHaveCount(0)
   expect(await panel.locator('script,img,iframe').count()).toBe(0)
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await feed.screenshot({ path: 'reports/rep001-' + width + '.png', style: 'header { visibility: hidden; }' })
   }
-  failure = true; await feed.getByRole('button', { name: 'Actualiser cette carte' }).click()
-  await expect(feed.getByText('Source temporairement indisponible.')).toBeVisible(); await expect(feed.getByText(/Total accessible/)).toHaveCount(0)
-  await expect(budget.getByText('La source financière reste indisponible.')).toBeVisible()
-  failure = false; await feed.getByRole('button', { name: 'Réessayer' }).click(); await expect(feed.getByText('Total accessible : 1')).toBeVisible()
+  failure = true; await clickWorkspaceAction(page, feed.getByRole('button', { name: 'Actualiser cette carte' }))
+  await expect(feed.getByText('Source temporairement indisponible.').filter({ visible: true })).toBeVisible(); await expect(feed.getByText(/Total accessible/)).toHaveCount(0)
+  await expect(budget.getByText('La source financière reste indisponible.').filter({ visible: true })).toBeVisible()
+  failure = false; await clickWorkspaceAction(page, feed.getByRole('button', { name: 'Réessayer' })); await expect(feed.getByText('Total accessible : 1').filter({ visible: true })).toBeVisible()
   await form.getByLabel('Début de la fenêtre').fill('2026-10-18')
   await expect(panel.getByRole('region', { name: 'Résultats du tableau de bord' })).toHaveCount(0)
   expect(reads).toBe(initialReads + 2); expect(writes).toBe(0)

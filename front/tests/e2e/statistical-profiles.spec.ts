@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 import type { StatisticalProfileResponse, ProfileGroup } from '../../src/api/statisticalProfiles'
 import type { MetricDefinition } from '../../src/api/metricCatalogue'
@@ -46,17 +47,17 @@ test('profils privés : filtres, comparaison refusée, fraîcheur et lecture mob
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=suivi&outil=statistiques')
   const panel = page.getByRole('region', { name: 'Profils et comparaisons statistiques', exact: true })
-  await panel.getByRole('button', { name: 'Ouvrir les profils statistiques' }).click()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Ouvrir les profils statistiques' }))
   const form = panel.getByRole('form', { name: 'Filtres des profils statistiques' })
   await form.getByLabel('Jeu et métrique', { exact: true }).selectOption(id)
   await form.getByLabel('Premier joueur', { exact: true }).selectOption(person)
   await form.getByLabel('Second joueur à comparer').selectOption(second)
   await form.getByLabel('Début de la fenêtre').fill('2026-10-01'); await form.getByLabel('Fin de la fenêtre').fill('2026-10-18')
   await form.getByLabel('Saison', { exact: true }).fill('2026')
-  expect(reads).toBe(0); await form.getByRole('button', { name: 'Consulter les profils' }).click()
+  expect(reads).toBe(0); await clickWorkspaceAction(page, form.getByRole('button', { name: 'Consulter les profils' }))
   const comparison = panel.getByRole('region', { name: 'Comparaison contextualisée', exact: true })
-  await expect(comparison.getByText(/Écart.*-2/)).toBeVisible(); await expect(comparison.getByText(/Tailles d’échantillon différentes/)).toBeVisible()
-  await expect(panel.getByText('Résultat : 0', { exact: true })).toBeVisible()
+  await expect(comparison.getByText(/Écart.*-2/).filter({ visible: true })).toBeVisible(); await expect(comparison.getByText(/Tailles d’échantillon différentes/).filter({ visible: true })).toBeVisible()
+  await expect(panel.getByText('Résultat : 0', { exact: true }).filter({ visible: true })).toBeVisible()
   expect(await panel.locator('script,img,iframe').count()).toBe(0)
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 })
@@ -64,8 +65,8 @@ test('profils privés : filtres, comparaison refusée, fraîcheur et lecture mob
     await comparison.screenshot({ path: 'reports/stat005-' + width + '.png', style: 'header { visibility: hidden; }' })
   }
   incompatible = true
-  await panel.getByRole('button', { name: 'Actualiser ces profils' }).click()
-  await expect(comparison.getByText(/les périodes couvertes diffèrent/)).toBeVisible()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Actualiser ces profils' }))
+  await expect(comparison.getByText(/les périodes couvertes diffèrent/).filter({ visible: true })).toBeVisible()
   await expect(comparison.getByText(/Écart.*-2/)).toHaveCount(0)
   await form.getByLabel('Saison', { exact: true }).fill('2025')
   await expect(panel.getByRole('region', { name: 'Résultats des profils statistiques' })).toHaveCount(0)

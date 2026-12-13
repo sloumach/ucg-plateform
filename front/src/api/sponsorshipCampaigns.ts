@@ -1,3 +1,4 @@
+import { getFormatLocale } from '../i18n/language'
 import { t, type TranslationKey } from '../i18n/fr'
 import { agreementsPath } from './sponsorshipAgreements'
 import type { Page } from './tenancy'
@@ -10,4 +11,4 @@ export type SponsorshipCampaignEvent = { id: string; campaign_id: string; delive
 export type SponsorshipDashboard = Page<SponsorshipDeliverable> & { summary?: Record<string, number> }
 export function campaignText(key: string) { return t(('campaigns.' + key) as TranslationKey) }
 export function campaignsPath(org: string, sponsor: string, agreement: string) { return agreementsPath(org, sponsor, agreement) + '/campaigns' }
-export function campaignDate(value: string, timezone: string) { return new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value)) }
+export function campaignDate(value: string, timezone: string) { return new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'medium', timeStyle: 'short', timeZone: timezone }).format(new Date(value)) }

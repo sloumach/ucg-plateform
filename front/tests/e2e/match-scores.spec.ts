@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 import type { MatchGame, MatchRecord, MatchScorecard } from '../../src/api/matches'
 
@@ -56,14 +57,14 @@ test('règles, remake, score BO3 et conflit sans rejeu sur mobile', async ({ pag
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=matchs')
   const panel = page.getByRole('region', { name: 'Scrims et matchs' })
-  await panel.getByRole('button', { name: 'Ouvrir les matchs' }).click(); expect(reads).toBe(0)
-  const open = () => panel.getByRole('button', { name: 'Parties et scores', exact: true }).click()
+  await expect(page.getByRole('region', { name: "Scrims et matchs", exact: true })).toBeVisible(); expect(reads).toBe(0)
+  const open = () => clickWorkspaceAction(page, panel.getByRole('button', { name: 'Parties et scores', exact: true }))
   await open()
   const scores = panel.getByRole('region', { name: 'Parties et scores', exact: true })
   const configure = scores.getByRole('form', { name: 'Fixer les règles de score' })
   await configure.getByLabel('Motif des règles ou du résultat').fill('Règlement BO3 confirmé avant saisie.')
-  await configure.getByRole('button', { name: 'Fixer les règles de score' }).click()
-  await scores.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(scores).toHaveCount(0)
+  await clickWorkspaceAction(page, configure.getByRole('button', { name: 'Fixer les règles de score' }))
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(scores).toHaveCount(0)
   for (const outcome of ['remake', 'played']) {
     await open()
     const form = scores.getByRole('form', { name: 'Ajouter une partie' })
@@ -72,30 +73,30 @@ test('règles, remake, score BO3 et conflit sans rejeu sur mobile', async ({ pag
     await form.getByLabel('Version du jeu').fill('1.0')
     await form.getByLabel('Motif des règles ou du résultat').fill(outcome === 'remake' ? 'Remake après incident technique.' : 'Score relevé après la partie jouée.')
     if (outcome === 'played') { await form.getByLabel('Score de la partie · Alex').fill('13'); await form.getByLabel('Score de la partie · Robin').fill('8') }
-    await form.getByRole('button', { name: 'Enregistrer la partie' }).click()
-    await scores.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(scores).toHaveCount(0)
+    await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer la partie' }))
+    await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(scores).toHaveCount(0)
   }
-  await open(); await expect(scores.getByText('Alex : 1', { exact: true })).toBeVisible()
-  await expect(scores.getByText('Score relevé après la partie jouée.', { exact: true })).toBeVisible()
+  await open(); await expect(scores.getByText('Alex : 1', { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(scores.getByText('Score relevé après la partie jouée.', { exact: true }).filter({ visible: true })).toBeVisible()
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await scores.screenshot({ path: 'reports/match003-mobile-' + width + '.png', style: 'header, [aria-label="Notifications"] { visibility: hidden !important; }' })
   }
-  await scores.getByRole('button', { name: 'Page suivante' }).click()
-  await expect(scores.getByText('Remake après incident technique.', { exact: true })).toBeVisible()
+  await clickWorkspaceAction(page, scores.getByRole('button', { name: 'Page suivante' }))
+  await expect(scores.getByText('Remake après incident technique.', { exact: true }).filter({ visible: true })).toBeVisible()
   await expect(scores.getByRole('form', { name: 'Ajouter une partie' })).toHaveCount(0)
-  await scores.getByRole('button', { name: 'Page précédente' }).click()
-  await expect(scores.getByText('Score relevé après la partie jouée.', { exact: true })).toBeVisible()
+  await clickWorkspaceAction(page, scores.getByRole('button', { name: 'Page précédente' }))
+  await expect(scores.getByText('Score relevé après la partie jouée.', { exact: true }).filter({ visible: true })).toBeVisible()
   stale = true
   const form = scores.getByRole('form', { name: 'Ajouter une partie' })
   await form.getByLabel('Carte de la partie').fill('Arena')
   await form.getByLabel('Version du jeu').fill('1.0')
   await form.getByLabel('Score de la partie · Alex').fill('13'); await form.getByLabel('Score de la partie · Robin').fill('8')
   await form.getByLabel('Motif des règles ou du résultat').fill('Saisie concurrente du résultat sportif.')
-  await form.getByRole('button', { name: 'Enregistrer la partie' }).click()
-  await scores.getByRole('button', { name: 'Confirmer et continuer' }).click()
-  await expect(page.getByText('Le match a changé. Rechargez le dossier.').first()).toBeVisible()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer la partie' }))
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' }))
+  await expect(page.getByText('Le match a changé. Rechargez le dossier.').first().filter({ visible: true })).toBeVisible()
   await expect(panel.locator('script,img,iframe')).toHaveCount(0)
   expect(writes).toBe(4); expect(history).toHaveLength(2); expect(errors).toEqual([])
 })

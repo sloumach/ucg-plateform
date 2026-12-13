@@ -1,3 +1,7 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
 import type { ApiFieldErrors, ApiSuccessResponse } from '../../api/contracts'
 import { ApiClientError, isAbortError } from '../../api/errors'
@@ -32,6 +36,10 @@ const CommunicationPanel = lazy(() => import('../communication/CommunicationPane
 const WorkTasksPanel = lazy(() => import('../communication/WorkTasksPanel').then((module) => ({ default: module.WorkTasksPanel })))
 const AvailabilityPanel = lazy(() => import('../calendar/AvailabilityPanel').then((module) => ({ default: module.AvailabilityPanel })))
 const CalendarPanel = lazy(() => import('../calendar/CalendarPanel').then((module) => ({ default: module.CalendarPanel })))
+const CalendarInvitationsPanel = lazy(() => import('../calendar/CalendarInvitationsPanel').then((module) => ({ default: module.CalendarInvitationsPanel })))
+const CalendarChangesPanel = lazy(() => import('../calendar/CalendarChangesPanel').then((module) => ({ default: module.CalendarChangesPanel })))
+const CalendarFeedPanel = lazy(() => import('../calendar/CalendarFeedPanel').then((module) => ({ default: module.CalendarFeedPanel })))
+const CalendarResourcesPanel = lazy(() => import('../calendar/CalendarResourcesPanel').then((module) => ({ default: module.CalendarResourcesPanel })))
 const ExternalCompetitionsPanel = lazy(() => import('../competitions/ExternalCompetitionsPanel').then((module) => ({ default: module.ExternalCompetitionsPanel })))
 const MatchesPanel = lazy(() => import('../matches/MatchesPanel').then((module) => ({ default: module.MatchesPanel })))
 import { Button } from '../Button'
@@ -42,6 +50,8 @@ import { AsyncState } from '../feedback/AsyncState'
 import { useNotifications } from '../feedback/notificationContext'
 import { SectionLinks } from '../layout/SectionLinks'
 import { organizationSections } from './organizationSections'
+import { WorkspacePage } from '../layout/WorkspacePage'
+import { navigateWorkspace } from '../layout/workspaceNavigation'
 
 type Workspace = {
   active: ActiveOrganization
@@ -65,6 +75,7 @@ const selectClass = 'ui-input'
 
 function organizationUrl(section: string, tool?: string) {
   const url = new URL(window.location.href)
+  url.searchParams.delete('fiche'); url.searchParams.delete('vue-liste')
   if (section === 'apercu') url.searchParams.delete('rubrique')
   else url.searchParams.set('rubrique', section)
   if (tool) url.searchParams.set('outil', tool)
@@ -94,13 +105,15 @@ function sameOrganizationAccess(previous: ActiveOrganization, current: ActiveOrg
     && before.permissions.length === after.permissions.length && before.permissions.every((permission) => after.permissions.includes(permission))
 }
 
-export function TenantWorkspace({ userId, onContextChange }: {
+export function TenantWorkspace({ userId, onContextChange, embedded = false, pageActive = true }: {
   userId: number
   onContextChange?: (context: ActiveOrganization['context']) => void
+  embedded?: boolean
+  pageActive?: boolean
 }) {
   const [requested, setRequested] = useState(requestedSection)
   const [workspace, setWorkspace] = useState<Workspace | null>(null)
-  const [pages, setPages] = useState<Pages>(firstPages)
+  const [pages, setPages] = useRecordListState<Pages>("organisation", "pages", firstPages)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiClientError | null>(null)
@@ -224,17 +237,19 @@ export function TenantWorkspace({ userId, onContextChange }: {
 
   useEffect(() => {
     const onHistoryChange = () => {
+      const next = requestedSection()
+      if (next.section === requested.section && next.tool === requested.tool) return
       focusSectionTitle.current = true
       setAccessEditor(null)
-      setRequested(requestedSection())
+      setRequested(next)
     }
     window.addEventListener('popstate', onHistoryChange)
     return () => window.removeEventListener('popstate', onHistoryChange)
-  }, [])
+  }, [requested])
 
   function navigate(next: string, tool?: string) {
     if (action || busy) return
-    window.history.pushState(null, '', organizationUrl(next, tool))
+    navigateWorkspace(organizationUrl(next, tool).pathname + organizationUrl(next, tool).search)
     focusSectionTitle.current = true
     setAccessEditor(null)
     setRequested(requestedSection())
@@ -331,6 +346,7 @@ export function TenantWorkspace({ userId, onContextChange }: {
 
   const ownMembership = selected?.membership_id
   const disabled = loading || busy || action !== null
+  const Title = embedded ? 'h1' : 'h2'
 
   useEffect(() => {
     if (focusSectionTitle.current) {
@@ -340,8 +356,8 @@ export function TenantWorkspace({ userId, onContextChange }: {
   }, [requested])
 
   return (
-    <section className="mt-5 grid min-w-0 gap-5" aria-labelledby="tenant-title" aria-busy={loading || busy}>
-      {selected && (
+    <section className="grid min-w-0 gap-5" aria-labelledby={embedded ? undefined : 'tenant-title'} aria-busy={loading || busy}>
+      {selected && !embedded && (
         <SectionLinks
           label={t('tenant.sections.navigation')}
           links={available.map(({ id, label }) => ({ id, label: t(label), href: organizationUrl(id).href }))}
@@ -350,12 +366,12 @@ export function TenantWorkspace({ userId, onContextChange }: {
         />
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="tenant-title" ref={sectionTitle} tabIndex={-1} className="scroll-mt-36 text-xl font-bold sm:text-2xl">
-          {t(overview ? 'tenant.title' : section.label)}
-        </h2>
+        <Title id="tenant-title" ref={sectionTitle} tabIndex={-1} className={embedded ? 'workspace-page-title' : 'scroll-mt-36 text-xl font-bold sm:text-2xl'}>
+          {t(overview ? 'tenant.title' : embedded && tool ? tool.label : section.label)}
+        </Title>
         {overview && <Button disabled={disabled} onClick={() => void reload(pages)}>{t('tenant.refresh')}</Button>}
       </div>
-      {section.tools.length > 1 && tool && (
+      {!embedded && section.tools.length > 1 && tool && (
         <SectionLinks
           label={t('workspace.tools')}
           links={section.tools.map(({ id, label }) => ({ id, label: t(label), href: organizationUrl(section.id, id).href }))}
@@ -372,6 +388,7 @@ export function TenantWorkspace({ userId, onContextChange }: {
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {loading && <AsyncState variant="loading" title={t('tenant.loading')} />}
       {action && (
+        <WorkspaceEditor title={t('tenant.confirmTitle')} onClose={cancelAction} disabled={busy}>
         <div ref={confirmRegion} tabIndex={-1} role="region" aria-label={t('tenant.confirmTitle')} className="grid gap-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-5">
           <h3 className="text-lg font-bold">{t('tenant.confirmTitle')}</h3>
           <p>{t('tenant.confirmMessage', { action: action.label, name: action.organizationName })}</p>
@@ -380,9 +397,10 @@ export function TenantWorkspace({ userId, onContextChange }: {
             <Button disabled={busy} onClick={cancelAction}>{t('tenant.cancel')}</Button>
           </div>
         </div>
+        </WorkspaceEditor>
       )}
-      {workspace && (
-        <>
+      {workspace && pageActive && (
+        <WorkspacePage id={embedded ? tool?.id ?? 'overview' : 'standalone'}><RecordScope scope="organisation" loading={loading} disabled={disabled}>
           {tool?.id === 'equipes-autorisees' && selected && <ScopedTeamsPanel key={'team-scopes:' + selected.organization_id + ':' + workspace.active.revision} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} />}
           {tool?.id === 'acces-limites' && selected && <ContextualModulesPanel key={'scoped:' + selected.organization_id + ':' + workspace.active.revision} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} />}
           {(tool?.id === 'roles' || tool?.id === 'affectations') && selected && (
@@ -400,6 +418,12 @@ export function TenantWorkspace({ userId, onContextChange }: {
           {tool?.id === 'communications' && selected && <Suspense fallback={<p role="status">{t('communication.loading')}</p>}><CommunicationPanel key={'communication:' + selected.organization_id + ':' + workspace.active.revision + ':' + selected.permissions.join(',')} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} /></Suspense>}
           {tool?.id === 'disponibilites' && selected && <Suspense fallback={<p role="status">{t('availability.loading')}</p>}><AvailabilityPanel key={'availability:' + selected.organization_id + ':' + workspace.active.revision + ':' + selected.permissions.join(',')} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} /></Suspense>}
           {tool?.id === 'activites' && selected && <Suspense fallback={<p role="status">{t('calendar.loading')}</p>}><CalendarPanel key={'calendar:' + selected.organization_id + ':' + workspace.active.revision + ':' + selected.permissions.join(',')} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} /></Suspense>}
+          {selected && ['convocations', 'notifications-planning', 'flux-calendrier', 'ressources'].includes(tool?.id ?? '') && <Suspense fallback={<p role="status">{t('calendar.loading')}</p>}>
+            {tool?.id === 'convocations' && <CalendarInvitationsPanel active={workspace.active} root={'tenants/' + selected.organization_id + '/calendar'} disabled={disabled} onInvalid={invalidatePeopleContext} />}
+            {tool?.id === 'notifications-planning' && <CalendarChangesPanel active={workspace.active} root={'tenants/' + selected.organization_id + '/calendar'} disabled={disabled} onInvalid={invalidatePeopleContext} />}
+            {tool?.id === 'flux-calendrier' && <CalendarFeedPanel active={workspace.active} root={'tenants/' + selected.organization_id + '/calendar'} disabled={disabled} onInvalid={invalidatePeopleContext} />}
+            {tool?.id === 'ressources' && <CalendarResourcesPanel active={workspace.active} root={'tenants/' + selected.organization_id + '/calendar'} disabled={disabled} onInvalid={invalidatePeopleContext} />}
+          </Suspense>}
           {tool?.id === 'parcours' && selected && <Suspense fallback={<p role="status">{t('academy.loading')}</p>}><AcademyPersonalPanel key={'academy-self:' + selected.organization_id + ':' + workspace.active.revision + ':' + selected.permissions.join(',')} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} /></Suspense>}
           {tool?.id === 'cohortes' && selected && <Suspense fallback={<p role="status">{t('academy.loading')}</p>}><AcademyPanel key={'academy:' + selected.organization_id + ':' + workspace.active.revision + ':' + selected.permissions.join(',')} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} /></Suspense>}
           {tool?.id === 'statistiques' && selected && <Suspense fallback={<p role="status">{t('observations.loading')}</p>}><ObservationPanel key={'observations:' + selected.organization_id + ':' + workspace.active.revision + ':' + selected.permissions.join(',')} active={workspace.active} disabled={disabled} onInvalid={invalidatePeopleContext} /></Suspense>}
@@ -460,7 +484,7 @@ export function TenantWorkspace({ userId, onContextChange }: {
           )}
           {selected && (tool?.id === 'membres' || tool?.id === 'invitations') && (
             <>
-              {tool.id === 'invitations' && workspace.invitations && accessEditor === 'invite' && <form noValidate className="ui-editor grid items-start gap-4 p-5 md:grid-cols-2" onSubmit={invite}>
+              {tool.id === 'invitations' && workspace.invitations && accessEditor === 'invite' && <WorkspaceEditor title={t('tenant.invite')} onClose={closeAccessEditor} disabled={disabled}><form noValidate className="ui-editor grid items-start gap-4 p-5 md:grid-cols-2" onSubmit={invite}>
                 <h3 ref={accessEditorTitle} tabIndex={-1} className="scroll-mt-28 text-xl font-bold md:col-span-2">{t('tenant.invite')}</h3>
                 <FormField name="email" type="email" required label={t('tenant.email')} disabled={disabled} error={errorTarget?.endsWith('/invitations') ? error?.fieldErrors.email?.[0] : undefined} />
                 <label className="grid gap-2">{t('tenant.role')}<select name="role" className={selectClass} disabled={disabled}>
@@ -473,20 +497,20 @@ export function TenantWorkspace({ userId, onContextChange }: {
                   <Button type="submit" variant="primary" disabled={disabled}>{t('tenant.send')}</Button>
                   <Button disabled={disabled} onClick={closeAccessEditor}>{t('tenant.cancel')}</Button>
                 </div>
-              </form>}
+              </form></WorkspaceEditor>}
               {tool.id === 'membres' && workspace.memberships && <div className="grid gap-3">
                 {!accessEditor && <h3 className="text-xl font-bold">{t('tenant.members')}</h3>}
                 {!accessEditor && workspace.memberships.data.length === 0 && <p className="ui-state">{t('tenant.noMembers')}</p>}
                 <div className={accessEditor ? undefined : 'ui-card-grid'}>
                   {workspace.memberships.data.map((member) => accessEditor === member.id ? (
-                    <MembershipEditor key={member.id} titleRef={accessEditorTitle} membership={member} active={workspace.active} disabled={disabled} errors={errorTarget?.endsWith('/memberships/' + member.id) ? error?.fieldErrors ?? {} : {}} onAction={setAction} onCancel={closeAccessEditor} />
-                  ) : !accessEditor && <article key={member.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
+                    <WorkspaceEditor key={member.id} title={t('tenant.editMembership')} onClose={closeAccessEditor} disabled={disabled}><MembershipEditor key={member.id} titleRef={accessEditorTitle} membership={member} active={workspace.active} disabled={disabled} errors={errorTarget?.endsWith('/memberships/' + member.id) ? error?.fieldErrors ?? {} : {}} onAction={setAction} onCancel={closeAccessEditor} /></WorkspaceEditor>
+                  ) : !accessEditor && <RecordCard key={member.id} id={"card0:" + String(member.id)} title={<>{t('tenant.account', { id: member.user_id })} · {roleNames(member.roles)} · {t(`tenant.status.${member.status}`)}</>} preview={<><RecordTitle className="text-lg font-bold wrap-anywhere">{<>{t('tenant.account', { id: member.user_id })} · {roleNames(member.roles)} · {t(`tenant.status.${member.status}`)}</>}</RecordTitle></>} as="article" className="ui-card flex flex-wrap items-center justify-between gap-3 p-4" disabled={disabled}>
                     <div className="grid min-w-0 gap-1">
-                      <p className="font-semibold">{t('tenant.account', { id: member.user_id })} · {roleNames(member.roles)} · {t(`tenant.status.${member.status}`)}</p>
+                      <RecordTitle level={0} className="font-semibold">{t('tenant.account', { id: member.user_id })} · {roleNames(member.roles)} · {t(`tenant.status.${member.status}`)}</RecordTitle>
                       <Period start={member.starts_at} end={member.ends_at} />
                     </div>
                     {(selected.is_owner || !member.roles.includes('administrator')) && <Button disabled={disabled} aria-label={t('tenant.editMembershipFor', { id: member.user_id })} onClick={() => setAccessEditor(member.id)}>{t('tenant.editMembership')}</Button>}
-                  </article>)}
+                  </RecordCard>)}
                 </div>
                 {!accessEditor && <Pagination currentPage={workspace.memberships.meta.current_page} totalPages={workspace.memberships.meta.last_page} disabled={disabled} onPageChange={(page) => changePage('memberships', page)} />}
               </div>}
@@ -498,22 +522,22 @@ export function TenantWorkspace({ userId, onContextChange }: {
                 {workspace.invitations.data.length === 0 && <p className="ui-state">{t('tenant.noInvitations')}</p>}
                 <div className="ui-card-grid">
                   {workspace.invitations.data.map((invitation) => (
-                    <div key={invitation.id} className="ui-card flex flex-wrap items-center justify-between gap-3 p-4">
-                      <p className="min-w-0 break-all">{invitation.email} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</p>
+                    <RecordCard key={invitation.id} id={"card1:" + String(invitation.id)} title={<>{invitation.email} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</>} preview={<><RecordTitle level={0} className="min-w-0 break-all">{invitation.email} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</RecordTitle></>} as="div" className="ui-card flex flex-wrap items-center justify-between gap-3 p-4" disabled={disabled}>
+                      <RecordTitle level={0} className="min-w-0 break-all">{invitation.email} · {roleNames(invitation.roles)} · {t(`tenant.status.${invitation.status}`)}</RecordTitle>
                       {invitation.status === 'pending' && (selected.is_owner || !invitation.roles.includes('administrator')) && (
                         <Button disabled={disabled} onClick={() => setAction({
                           label: t('tenant.revoke'), organizationName: selected.name, path: 'tenants/' + selected.organization_id + '/invitations/' + invitation.id,
                           method: 'DELETE', context: workspace.active,
                         })}>{t('tenant.revoke')}</Button>
                       )}
-                    </div>
+                    </RecordCard>
                   ))}
                 </div>
                 <Pagination currentPage={workspace.invitations.meta.current_page} totalPages={workspace.invitations.meta.last_page} disabled={disabled} onPageChange={(page) => changePage('invitations', page)} />
               </div>}
             </>
           )}
-        </>
+        </RecordScope></WorkspacePage>
       )}
     </section>
   )
@@ -563,7 +587,7 @@ function roleNames(roles: TenantRole[]) {
   return roles.map((role) => t(`tenant.role.${role}`)).join(', ')
 }
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat('fr', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
+  return new Intl.DateTimeFormat(getFormatLocale(), { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value))
 }
 function Period({ start, end }: { start: string; end: string | null }) {
   return <p className="text-sm text-slate-400">{t(end ? 'tenant.until' : 'tenant.since', { start: formatDate(start), end: end ? formatDate(end) : '' })}</p>

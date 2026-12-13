@@ -6,6 +6,7 @@ import {
 } from '../../api/auth'
 import { ApiClientError } from '../../api/errors'
 import { t } from '../../i18n/fr'
+import { LanguageSelect } from '../../i18n/LanguageSelect'
 import { Button } from '../Button'
 import { FormField } from '../FormField'
 import { Alert } from '../feedback/Alert'
@@ -59,6 +60,7 @@ export function AccountSecurityPanel({ user }: { user: AuthenticatedUser }) {
 
   return (
     <div className="mt-6 grid gap-5 border-t border-white/10 pt-6">
+      <LanguageSelect />
       {!user.email_verified && (
         <Alert
           tone="warning"

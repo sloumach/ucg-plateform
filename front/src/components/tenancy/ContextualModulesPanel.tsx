@@ -1,3 +1,4 @@
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -10,7 +11,7 @@ const CalendarPanel = lazy(() => import('../calendar/CalendarPanel').then((modul
 import { OrganizationGamesPanel } from '../teams/OrganizationGamesPanel'
 
 export function ContextualModulesPanel({ active, disabled, onInvalid }: { active: ActiveOrganization; disabled: boolean; onInvalid: () => void }) {
-  const [open, setOpen] = useState(false), [permissions, setPermissions] = useState<string[] | null>(null)
+  const [open, setOpen, isPage] = usePageDisclosure('acces-limites'), [permissions, setPermissions] = useState<string[] | null>(null)
   const [failure, setFailure] = useState<ApiClientError | null>(null)
   useEffect(() => {
     if (!open) return
@@ -31,7 +32,7 @@ export function ContextualModulesPanel({ active, disabled, onInvalid }: { active
   if (!active.context) return null
   const scoped = (prefix: string): ActiveOrganization => ({ ...active, context: { ...active.context!, permissions: [...new Set([...active.context!.permissions, ...(permissions ?? []).filter((key) => prefix === 'games' ? key === 'sports.read' || key === 'games.manage' : key.startsWith(prefix))])] } })
   return <section aria-label={t('roles.limitedTitle')} className="ui-panel grid min-w-0 gap-3 p-4">
-    <Button disabled={disabled} aria-expanded={open} onClick={() => { setPermissions(null); setFailure(null); setOpen((value) => !value) }}>{t('roles.limitedTitle')}</Button>
+    {!isPage && <Button disabled={disabled} aria-expanded={open} onClick={() => { setPermissions(null); setFailure(null); setOpen((value) => !value) }}>{t('roles.limitedTitle')}</Button>}
     {open && <>
       <p className="text-sm text-muted">{t('roles.limitedHint')}</p>
       {failure && <Alert tone="error" title={failure.message} requestId={failure.requestId} />}

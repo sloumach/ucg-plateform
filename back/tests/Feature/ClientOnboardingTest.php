@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mime\Email;
@@ -28,10 +29,12 @@ class ClientOnboardingTest extends TestCase
 {
     use AuthenticatesWithMfa, LazilyRefreshDatabase;
 
-    public function test_invitation_creates_nothing_until_recipient_activates_and_replay_creates_no_duplicate(): void
+    #[TestWith(['fr'])]
+    #[TestWith(['en'])]
+    public function test_invitation_creates_nothing_until_recipient_activates_and_replay_creates_no_duplicate(string $language): void
     {
         $admin = $this->operator();
-        $token = $this->invite();
+        $token = $this->invite($language);
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseCount('organizations', 0);
         $this->app['auth']->forgetGuards();
@@ -42,7 +45,7 @@ class ClientOnboardingTest extends TestCase
         $this->assertTrue($owner->hasVerifiedEmail());
         $this->assertTrue(Hash::check($this->activation($token)['password'], $owner->password));
         $response->assertJsonPath('data.owner_user_id', $owner->id)->assertJsonMissingPath('data.password');
-        $this->assertDatabaseHas('organizations', ['slug' => 'client-org', 'owner_user_id' => $owner->id]);
+        $this->assertDatabaseHas('organizations', ['slug' => 'client-org', 'owner_user_id' => $owner->id, 'language' => $language]);
         $this->assertDatabaseHas('organization_lifecycle_events', ['actor_user_id' => $admin->user_id, 'action' => 'created']);
         $this->assertDatabaseHas('identity_security_events', ['user_id' => $owner->id, 'action' => 'auth.email_verified']);
         $this->postJson('/api/v1/client-onboarding/confirm', $this->activation($token))->assertUnprocessable();
@@ -206,13 +209,15 @@ class ClientOnboardingTest extends TestCase
         app(MailClientActivationDelivery::class)->send('client@example.test', 'Client', 'Club', 'https://app.test/#client_setup=test');
     }
 
-    public function test_delivery_addresses_the_email_to_the_client_and_contains_activation_instructions(): void
+    #[TestWith(['fr', 'Activez votre compte et votre organisation', 'expire dans une heure'])]
+    #[TestWith(['en', 'Activate your account and organization', 'expires in one hour'])]
+    public function test_delivery_addresses_the_email_to_the_client_and_contains_activation_instructions(string $language, string $subject, string $expiry): void
     {
         config(['mail.default' => 'smtp']);
         $transport = new ArrayTransport;
         Mail::mailer()->setSymfonyTransport($transport);
 
-        $preview = app(MailClientActivationDelivery::class)->send('client@example.test', 'Client', 'Club', 'https://app.test/#client_setup=test');
+        $preview = app(MailClientActivationDelivery::class)->send('client@example.test', 'Client', 'Club', 'https://app.test/#client_setup=test', $language);
 
         $this->assertNull($preview);
         $sent = $transport->messages()->sole();
@@ -221,7 +226,8 @@ class ClientOnboardingTest extends TestCase
         $this->assertInstanceOf(Email::class, $message);
         $this->assertSame('client@example.test', $message->getTo()[0]->getAddress());
         $this->assertStringContainsString('https://app.test/#client_setup=test', (string) $message->getTextBody());
-        $this->assertStringContainsString('expire dans une heure', (string) $message->getTextBody());
+        $this->assertSame($subject, $message->getSubject());
+        $this->assertStringContainsString($expiry, (string) $message->getTextBody());
     }
 
     public function test_delivery_refuses_a_failover_transport_that_could_log_the_link(): void
@@ -242,13 +248,15 @@ class ClientOnboardingTest extends TestCase
         return $role;
     }
 
-    private function invite(): string
+    private function invite(string $language = 'fr'): string
     {
         $this->mock(ClientActivationDelivery::class, function ($mock): void {
             $mock->shouldReceive('send')->once()->andReturnUsing(fn (string $email, string $name, string $organization, string $url): string => $url);
         });
-        $response = $this->postJson('/api/v1/platform/client-invitations', $this->payload())->assertAccepted();
+        $response = $this->postJson('/api/v1/platform/client-invitations', [...$this->payload(), 'language' => $language])->assertAccepted();
         $url = $response->json('data.activation_url');
+        $this->assertIsString($url);
+        $this->assertSame($language === 'en' ? 'lang=en' : null, parse_url($url, PHP_URL_QUERY));
         $fragmentString = parse_url($url, PHP_URL_FRAGMENT);
         $this->assertIsString($fragmentString);
         parse_str($fragmentString, $fragment);

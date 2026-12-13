@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { ActiveOrganization, Page } from '../../api/tenancy'
 import { tenancyRequest } from '../../api/tenancy'
@@ -17,7 +20,7 @@ export function OrganizationGamesPanel({ active, disabled, onInvalid }: { active
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('sports.read') ?? false
   const canManage = allowed && (active.context?.permissions.includes('games.manage') ?? false)
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
+  const [open, setOpen, isPage] = usePageDisclosure('jeux'), [page, setPage] = useRecordListState("jeux-organisation", "page", 1), [refresh, setRefresh] = useState(0)
   const [list, setList] = useState<Page<OrganizationGame> | null>(null)
   const [selected, setSelected] = useState<string | null>(null), [game, setGame] = useState<OrganizationGameDetail | null>(null)
   const [loading, setLoading] = useState(false), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
@@ -44,8 +47,8 @@ export function OrganizationGamesPanel({ active, disabled, onInvalid }: { active
   if (!org || !allowed) return null
   const blocked = disabled || loading || mutation.blocked
   return <section aria-label={t('games.orgTitle')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <Button className="justify-self-start" disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => { setOpen(!open); setSelected(null); setGame(null) }}>{open ? t('games.close') : t('games.orgTitle')}</Button>
-    {open && <>
+    {!isPage && <Button className="justify-self-start" disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => { setOpen(!open); setSelected(null); setGame(null) }}>{open ? t('games.close') : t('games.orgTitle')}</Button>}
+    {open && <WorkspaceEditor modal={!isPage} title={t('games.orgTitle')} onClose={() => { setOpen(!open); setSelected(null); setGame(null) }} disabled={disabled || mutation.blocked}><RecordScope scope="jeux-organisation:context0" loading={loading} disabled={blocked}><>
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {loading && <p role="status">{t('games.loading')}</p>}
       {mutation.feedback}
@@ -53,21 +56,22 @@ export function OrganizationGamesPanel({ active, disabled, onInvalid }: { active
       {!selected && <>
       <p className="text-sm text-slate-300">{t('games.orgHint')}</p>
       {!canManage && <p>{t('games.readOnly')}</p>}
-      {list && <ul className="ui-card-grid">{list.data.map((entry) => <li key={entry.id} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4">
-        <div className="min-w-0"><h3 className="font-semibold wrap-anywhere">{entry.name}</h3>
+      {list && <ul className="ui-card-grid">{list.data.map((entry) => <RecordCard key={entry.id} id={"card0:" + String(entry.id)} title={<>{entry.name}</>} preview={<><div className="min-w-0"><RecordTitle level={3} className="font-semibold wrap-anywhere">{entry.name}</RecordTitle>
+        <p className="text-sm text-muted">{!entry.available ? t('games.retired') : entry.enabled ? t('games.enabledStatus') : t('games.disabled')}</p></div></>} className="ui-card flex min-w-0 flex-wrap items-center justify-between gap-3 p-4" disabled={blocked}>
+        <div className="min-w-0"><RecordTitle level={3} className="font-semibold wrap-anywhere">{entry.name}</RecordTitle>
         <p className="text-sm text-muted">{!entry.available ? t('games.retired') : entry.enabled ? t('games.enabledStatus') : t('games.disabled')}</p></div>
         <Button disabled={blocked} onClick={() => setSelected(entry.id)}>{canManage ? t('games.edit') : t('games.available')}</Button>
-      </li>)}</ul>}
+      </RecordCard>)}</ul>}
       {list?.data.length === 0 && <p className="ui-state text-sm">{t('games.empty')}</p>}
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked}
         onPageChange={(next) => { setSelected(null); setPage(next) }} />}
       </>}
-      {selected && game && <WorkspaceEditor key={game.id} title={game.name}>
+      {selected && game && <WorkspaceEditor key={game.id} title={game.name} onClose={() => setSelected(null)} disabled={blocked}>
         <OrganizationGameForm key={game.version ?? 'default'} game={game} disabled={blocked} readOnly={!canManage}
           errors={mutation.errors(organizationGamesPath(org, game.id))} onCancel={() => setSelected(null)}
           onSubmit={(event, body) => mutation.propose(event, t('games.orgConfirm', { name: game.name }), organizationGamesPath(org, game.id), body, true)} />
       </WorkspaceEditor>}
-    </>}
+    </></RecordScope></WorkspaceEditor>}
   </section>
 }
 

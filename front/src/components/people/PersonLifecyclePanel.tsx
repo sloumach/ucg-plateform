@@ -1,3 +1,7 @@
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { WorkspaceEditor } from '../layout/WorkspaceEditor'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Person, PeopleView } from '../../api/people'
 import { getPersonDeparture, listDepartureItems, listPersonPeriods, personLifecyclePath, type DepartureItem, type PersonPeriod } from '../../api/personLifecycle'
@@ -34,7 +38,7 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
   const [itemPage, setItemPage] = useState(1)
   const [periodEditor, setPeriodEditor] = useState<PersonPeriod | null | undefined>(undefined)
   const [itemEditor, setItemEditor] = useState<DepartureItem | null | undefined>(undefined)
-  const [kind, setKind] = useState('assignment')
+  const [kind, setKind] = useRecordListState("suivi-personne", "kind", 'assignment')
   const [loading, setLoading] = useState(true)
   const [refresh, setRefresh] = useState(0)
   const alive = useRef(true)
@@ -78,20 +82,20 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
   const periodErrors = mutation.errors(periodPath)
   const itemErrors = mutation.errors(itemPath)
 
-  return <section aria-label={lt('title')} aria-busy={loading} className="grid min-w-0 gap-5">
+  return <section aria-label={lt('title')} aria-busy={loading} className="grid min-w-0 gap-5"><RecordScope scope="suivi-personne" loading={loading} disabled={disabled}>
     <h4 className="text-lg font-semibold">{lt('title')}</h4>
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
     {mutation.feedback}
     {loading && <AsyncState variant="loading" title={t('people.loading')} />}
     {data && <>
-      {closed && <Alert tone="info" title={t('lifecycle.departed', { date: data.departure.departed_at ? new Date(data.departure.departed_at).toLocaleString('fr') : t('people.none') })}>{lt('closedHint')}</Alert>}
+      {closed && <Alert tone="info" title={t('lifecycle.departed', { date: data.departure.departed_at ? new Date(data.departure.departed_at).toLocaleString(getFormatLocale()) : t('people.none') })}>{lt('closedHint')}</Alert>}
       {closed && admin && data.departure.reason_key && <p>{lt('reason')} : {lt(data.departure.reason_key)}</p>}
       {sports && data.periods && <section aria-label={lt('periods')} className="grid min-w-0 gap-3">
         <h5 className="font-semibold">{lt('periods')}</h5>
         <p className="text-sm text-slate-400">{lt('periodHint')}</p>
         <p role="status">{lt(data.periods.meta.unavailable_now ? 'unavailable' : 'available')}</p>
         {!closed && permissions.includes('sports.write') && <Button disabled={disabled} onClick={() => { setPeriodEditor(null); setKind('assignment') }}>{lt('addPeriod')}</Button>}
-        {periodEditor !== undefined && !closed && <form noValidate aria-label={lt('savePeriod')} key={periodEditor?.version ?? 'new'} className="ui-editor grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-2" onSubmit={(event) => {
+        {periodEditor !== undefined && !closed && <WorkspaceEditor title={lt('savePeriod')} onClose={() => setPeriodEditor(undefined)} disabled={disabled}><form noValidate aria-label={lt('savePeriod')} key={periodEditor?.version ?? 'new'} className="ui-editor grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-2" onSubmit={(event) => {
           departing.current = false
           const values = changedValues(event.currentTarget, periodEditor, ['starts_at', 'ends_at'])
           mutation.propose(event, lt('savePeriod'), periodPath, { ...values, ...(periodEditor ? { version: periodEditor.version } : {}) }, periodEditor !== null)
@@ -104,22 +108,22 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
           <FormField name="ends_at" label={lt('ends_at')} type="datetime-local" step="1" defaultValue={localDate(periodEditor?.ends_at)} disabled={disabled} error={periodErrors.ends_at?.[0]} />
           <SelectField name="status" title={t('people.recordStatus')} defaultValue={periodEditor?.status ?? 'active'} disabled={disabled} error={periodErrors.status?.[0]}><option value="active">{lt('active')}</option><option value="cancelled">{lt('cancelled')}</option></SelectField>
           <div className="flex flex-wrap gap-3 md:col-span-2"><Button type="submit" disabled={disabled}>{lt('savePeriod')}</Button><Button disabled={disabled} onClick={() => setPeriodEditor(undefined)}>{t('tenant.cancel')}</Button></div>
-        </form>}
+        </form></WorkspaceEditor>}
         {data.periods.data.length === 0 && <p>{lt('periodEmpty')}</p>}
         <div className="ui-card-grid">
-          {data.periods.data.map((period) => <article key={period.id} className="ui-card grid min-w-0 gap-2 p-4">
-            <p className="font-semibold">{lt(period.kind)} · {period.role_key ? lt(period.role_key) : ''} · {lt(period.status)}</p>
-            <p className="break-words">{new Date(period.starts_at).toLocaleString('fr')} → {period.ends_at ? new Date(period.ends_at).toLocaleString('fr') : t('tenant.noEnd')}</p>
+          {data.periods.data.map((period) => <RecordCard key={period.id} id={"card0:" + String(period.id)} title={<>{lt(period.kind)} · {period.role_key ? lt(period.role_key) : ''} · {lt(period.status)}</>} preview={<><RecordTitle level={0} className="font-semibold">{lt(period.kind)} · {period.role_key ? lt(period.role_key) : ''} · {lt(period.status)}</RecordTitle><p className="break-words">{new Date(period.starts_at).toLocaleString(getFormatLocale())} → {period.ends_at ? new Date(period.ends_at).toLocaleString(getFormatLocale()) : t('tenant.noEnd')}</p></>} as="article" className="ui-card grid min-w-0 gap-2 p-4" disabled={disabled}>
+            <RecordTitle level={0} className="font-semibold">{lt(period.kind)} · {period.role_key ? lt(period.role_key) : ''} · {lt(period.status)}</RecordTitle>
+            <p className="break-words">{new Date(period.starts_at).toLocaleString(getFormatLocale())} → {period.ends_at ? new Date(period.ends_at).toLocaleString(getFormatLocale()) : t('tenant.noEnd')}</p>
             {period.effective && <p>{lt('effective')}</p>}
             {!closed && period.status === 'active' && permissions.includes('sports.write') && <Button disabled={disabled} onClick={() => setPeriodEditor(period)}>{lt('editPeriod')} · {period.role_key ? lt(period.role_key) : lt(period.kind)}</Button>}
-          </article>)}
+          </RecordCard>)}
         </div>
         <Pagination currentPage={data.periods.meta.current_page} totalPages={data.periods.meta.last_page} disabled={disabled} onPageChange={setPeriodPage} />
       </section>}
       {admin && data.items && <section aria-label={lt('items')} className="grid min-w-0 gap-3">
         <h5 className="font-semibold">{lt('items')}</h5><p>{t('lifecycle.pending', { count: data.items.meta.pending_items_count })}</p>
         {permissions.includes('administrative.write') && <Button disabled={disabled} onClick={() => setItemEditor(null)}>{lt('addItem')}</Button>}
-        {itemEditor !== undefined && <form noValidate key={itemEditor?.version ?? 'new'} aria-label={lt('saveItem')} className="ui-editor grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-2" onSubmit={(event) => {
+        {itemEditor !== undefined && <WorkspaceEditor title={lt('saveItem')} onClose={() => setItemEditor(undefined)} disabled={disabled}><form noValidate key={itemEditor?.version ?? 'new'} aria-label={lt('saveItem')} className="ui-editor grid min-w-0 grid-cols-1 gap-3 p-4 md:grid-cols-2" onSubmit={(event) => {
           departing.current = false
           const values = changedValues(event.currentTarget, itemEditor, ['due_at'])
           mutation.propose(event, lt('saveItem'), itemPath, { ...values, ...(itemEditor ? { version: itemEditor.version } : {}) }, itemEditor !== null)
@@ -130,15 +134,15 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
           <SelectField name="status" title={lt('itemStatus')} defaultValue={itemEditor?.status ?? 'open'} disabled={disabled} error={itemErrors.status?.[0]}>{['open', 'resolved', 'waived'].map((status) => <option key={status} value={status}>{lt(status)}</option>)}</SelectField>
           <FormField name="due_at" label={lt('due_at')} type="datetime-local" step="1" defaultValue={localDate(itemEditor?.due_at)} disabled={disabled} error={itemErrors.due_at?.[0]} />
           <div className="flex flex-wrap gap-3 md:col-span-2"><Button type="submit" disabled={disabled}>{lt('saveItem')}</Button><Button disabled={disabled} onClick={() => setItemEditor(undefined)}>{t('tenant.cancel')}</Button></div>
-        </form>}
+        </form></WorkspaceEditor>}
         {data.items.data.length === 0 && <p>{lt('itemsEmpty')}</p>}
         <div className="ui-card-grid">
-          {data.items.data.map((item) => <article key={item.id} className="ui-card grid min-w-0 gap-2 p-4">
-            <p className="break-words font-semibold">{item.title} · {lt(item.kind)} · {lt(item.status)}</p><p className="whitespace-pre-wrap break-words">{item.notes}</p>
-            {item.due_at && <p>{lt('due_at')} : {new Date(item.due_at).toLocaleString('fr')}</p>}
-            {item.completed_at && <p>{lt('completed_at')} : {new Date(item.completed_at).toLocaleString('fr')}</p>}
+          {data.items.data.map((item) => <RecordCard key={item.id} id={"card1:" + String(item.id)} title={<>{item.title} · {lt(item.kind)} · {lt(item.status)}</>} preview={<><RecordTitle level={0} className="break-words font-semibold">{item.title} · {lt(item.kind)} · {lt(item.status)}</RecordTitle><p className="whitespace-pre-wrap break-words">{item.notes}</p></>} as="article" className="ui-card grid min-w-0 gap-2 p-4" disabled={disabled}>
+            <RecordTitle level={0} className="break-words font-semibold">{item.title} · {lt(item.kind)} · {lt(item.status)}</RecordTitle><p className="whitespace-pre-wrap break-words">{item.notes}</p>
+            {item.due_at && <p>{lt('due_at')} : {new Date(item.due_at).toLocaleString(getFormatLocale())}</p>}
+            {item.completed_at && <p>{lt('completed_at')} : {new Date(item.completed_at).toLocaleString(getFormatLocale())}</p>}
             {permissions.includes('administrative.write') && <Button disabled={disabled} onClick={() => setItemEditor(item)}>{lt('editItem')} · {item.title}</Button>}
-          </article>)}
+          </RecordCard>)}
         </div>
         <Pagination currentPage={data.items.meta.current_page} totalPages={data.items.meta.last_page} disabled={disabled} onPageChange={setItemPage} />
       </section>}
@@ -156,5 +160,5 @@ export function PersonLifecyclePanel({ active, person, view, catalogue, disabled
       </form>}
       {sports && <GameProfilesPanel active={active} personId={person.id} catalogue={catalogue} disabled={disabled} closed={closed} onInvalid={onInvalid} />}
     </>}
-  </section>
+  </RecordScope></section>
 }

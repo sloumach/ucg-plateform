@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test } from '@playwright/test'
 import type { CompetitionRegistration } from '../../src/api/competitionRegistrations'
 
@@ -42,21 +43,21 @@ test('participation externe : roster, pièce, échéance UTC, historique et lect
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=matchs&outil=competitions')
   const competitions = page.getByRole('region', { name: 'Compétitions externes', exact: true })
-  const open = async () => { await competitions.getByRole('button', { name: 'Ouvrir les compétitions' }).click(); await competitions.getByRole('button', { name: 'Suivi de participation', exact: true }).click() }
+  const open = async () => { await expect(page.getByRole('region', { name: "Compétitions externes", exact: true })).toBeVisible(); await clickWorkspaceAction(page, competitions.getByRole('button', { name: 'Suivi de participation', exact: true })) }
   await open(); const panel = page.getByRole('region', { name: 'Suivi de participation', exact: true })
-  await expect(panel.getByText('Aucun suivi de participation enregistré.')).toBeVisible(); await panel.getByRole('button', { name: 'Modifier le suivi de participation' }).click()
+  await expect(panel.getByText('Aucun suivi de participation enregistré.').filter({ visible: true })).toBeVisible(); await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Modifier le suivi de participation' }))
   const form = panel.getByRole('form', { name: 'Enregistrer le suivi de participation' })
   await form.getByLabel('Paiement déclaré').selectOption('pending'); await form.getByLabel('Exigences d’âge de l’organisateur').fill('Exigence issue de la source, à vérifier manuellement.')
-  await form.getByRole('button', { name: 'Ajouter un joueur' }).click(); await form.getByLabel('Joueur', { exact: true }).selectOption(player)
-  await form.getByRole('button', { name: 'Ajouter un élément de suivi' }).click(); await form.getByLabel('Type d’élément').selectOption('document')
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Ajouter un joueur' })); await form.getByLabel('Joueur', { exact: true }).selectOption(player)
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Ajouter un élément de suivi' })); await form.getByLabel('Type d’élément').selectOption('document')
   await form.getByLabel('Intitulé de l’élément').fill(name); await form.getByLabel('Échéance en UTC').fill('2026-10-28T17:30:15')
   await form.getByLabel('Responsable', { exact: true }).selectOption(manager); await form.getByLabel('Version documentaire privée').selectOption(docVersion)
   await form.getByLabel('Motif du changement').fill('Préparation du roster et de la pièce demandée.')
-  await form.getByRole('button', { name: 'Enregistrer le suivi de participation' }).click(); expect(writes).toBe(0); await page.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(form).toHaveCount(0)
-  await expect(panel.getByText(name, { exact: true })).toBeVisible(); expect(await panel.locator('script,img,iframe').count()).toBe(0)
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le suivi de participation' })); expect(writes).toBe(0); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(form).toHaveCount(0)
+  await expect(panel.getByText(name, { exact: true }).filter({ visible: true })).toBeVisible(); expect(await panel.locator('script,img,iframe').count()).toBe(0)
   for (const width of [375, 320]) { await page.setViewportSize({ width, height: 812 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await panel.screenshot({ path: 'reports/comp002-' + width + '.png' }) }
-  await panel.getByRole('button', { name: 'Modifier le suivi de participation' }).click(); await form.getByLabel('État de l’élément').selectOption('done'); await form.getByLabel('Motif du changement').fill('La pièce a été remise à l’organisateur externe.')
-  await form.getByRole('button', { name: 'Enregistrer le suivi de participation' }).click(); await page.getByRole('button', { name: 'Confirmer et continuer' }).click(); await expect(form).toHaveCount(0)
-  await panel.getByRole('button', { name: 'Historique du suivi de participation' }).click(); await expect(panel.getByRole('region', { name: 'Historique du suivi de participation' }).getByText('Pièce demandée · À faire / manquant', { exact: true })).toBeVisible()
-  writer = false; await page.reload(); await open(); await expect(panel.getByRole('button', { name: 'Modifier le suivi de participation' })).toHaveCount(0); await expect(panel.getByText('Fait / remis', { exact: false })).toBeVisible()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Modifier le suivi de participation' })); await form.getByLabel('État de l’élément').selectOption('done'); await form.getByLabel('Motif du changement').fill('La pièce a été remise à l’organisateur externe.')
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le suivi de participation' })); await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' })); await expect(form).toHaveCount(0)
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Historique du suivi de participation' })); await expect(panel.getByRole('region', { name: 'Historique du suivi de participation' }).getByText('Pièce demandée · À faire / manquant', { exact: true }).filter({ visible: true })).toBeVisible()
+  writer = false; await page.reload(); await open(); await expect(panel.getByRole('button', { name: 'Modifier le suivi de participation' })).toHaveCount(0); await expect(panel.getByText('Fait / remis', { exact: false }).filter({ visible: true })).toBeVisible()
 })

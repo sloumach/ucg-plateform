@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, navigateTo } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('le MFA bloque les organisations puis accepte un code validé par l’API', async ({ page }) => {
@@ -41,13 +42,13 @@ test('le MFA bloque les organisations puis accepte un code validé par l’API',
   await expect(page.getByLabel('Code de l’application (6 chiffres)')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Mes organisations' })).toHaveCount(0)
   await page.getByLabel('Code de l’application (6 chiffres)').fill('654321')
-  await page.getByRole('button', { name: 'Valider le code' }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Valider le code' }))
   await expect(page.getByLabel('Code de l’application (6 chiffres)')).toBeFocused()
   await page.getByLabel('Code de l’application (6 chiffres)').fill('012345')
-  await page.getByRole('button', { name: 'Valider le code' }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Valider le code' }))
   await expect(page.getByRole('heading', { name: 'Mes organisations' })).toBeVisible()
-  await page.getByRole('link', { name: 'Mon compte', exact: true }).click()
-  await page.getByRole('link', { name: 'Double authentification', exact: true }).click()
-  await expect(page.getByText('MFA activé et session vérifiée.')).toBeVisible()
+  await navigateTo(page, "Mon compte")
+  await navigateTo(page, "Double authentification")
+  await expect(page.getByText('MFA activé et session vérifiée.').filter({ visible: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Désactiver le MFA' })).toHaveCount(0)
 })

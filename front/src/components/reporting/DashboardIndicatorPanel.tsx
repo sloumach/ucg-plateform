@@ -1,3 +1,4 @@
+import { getFormatLocale } from '../../i18n/language'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization } from '../../api/tenancy'
 import type { ApiSuccessResponse } from '../../api/contracts'
@@ -54,8 +55,8 @@ export function DashboardIndicatorPanel({ active, disabled, onInvalid, root, que
     {error && <><Alert tone="error" title={error.message} requestId={error.requestId} />{Object.entries(error.fieldErrors).map(([field, messages]) => <p key={field} role="alert">{messages.join(' ')}</p>)}</>}
     {data && <><p role="status">{text('indicator.state.' + state)}</p>
       <p>{text('indicator.engine')} : {data.engine_version}{data.revision !== null && ' · ' + text('indicator.revision') + ' ' + data.revision}</p>
-      {data.evaluated_at && <p>{text('indicator.evaluated')} : {new Date(data.evaluated_at).toLocaleString('fr-FR', { timeZone: active.context?.timezone ?? 'UTC' })}</p>}
-      {data.expires_at && <p>{text('indicator.expires')} : {new Date(data.expires_at).toLocaleString('fr-FR', { timeZone: active.context?.timezone ?? 'UTC' })}</p>}
+      {data.evaluated_at && <p>{text('indicator.evaluated')} : {new Date(data.evaluated_at).toLocaleString(getFormatLocale(), { timeZone: active.context?.timezone ?? 'UTC' })}</p>}
+      {data.expires_at && <p>{text('indicator.expires')} : {new Date(data.expires_at).toLocaleString(getFormatLocale(), { timeZone: active.context?.timezone ?? 'UTC' })}</p>}
       {!pending && !error && state === 'fresh' && data.result && <><p className="text-xl font-bold">{text('indicator.total')} : {data.result.total}</p>
         <ul>{data.result.groups.map((group) => <li key={group.state}>{text('state.' + group.state)} : {group.count}</li>)}</ul></>}
       {!data.enabled && <p>{text('indicator.disabled')}</p>}
@@ -65,7 +66,7 @@ export function DashboardIndicatorPanel({ active, disabled, onInvalid, root, que
         <Button type="submit" disabled={blocked || !active.confirmed}>{text('indicator.calculate')}</Button>
       </form>}
       {data.history && data.history.items.length > 0 && <details><summary>{text('indicator.history')}</summary>
-        <ul>{data.history.items.map((row) => <li key={row.number}>{text('indicator.revision')} {row.number} · {row.engine_version} · {new Date(row.evaluated_at).toLocaleString('fr-FR', { timeZone: active.context?.timezone ?? 'UTC' })}</li>)}</ul>
+        <ul>{data.history.items.map((row) => <li key={row.number}>{text('indicator.revision')} {row.number} · {row.engine_version} · {new Date(row.evaluated_at).toLocaleString(getFormatLocale(), { timeZone: active.context?.timezone ?? 'UTC' })}</li>)}</ul>
         <Pagination currentPage={data.history.meta.current_page} totalPages={data.history.meta.last_page} disabled={blocked} onPageChange={setPage} />
       </details>}
     </>}

@@ -1,3 +1,6 @@
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import type { OrganizationGame } from '../../api/gameCatalogue'
@@ -24,8 +27,8 @@ export function TeamsPanel({ active, disabled, onInvalid }: { active: ActiveOrga
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('sports.read') ?? false
   const canManage = allowed && (active.context?.permissions.includes('teams.manage') ?? false)
-  const [open, setOpen] = useState(false), [page, setPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState<Record<string, string>>({})
+  const [open, setOpen, isPage] = usePageDisclosure('liste'), [page, setPage] = useRecordListState("equipes", "page", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState<Record<string, string>>("equipes", "filters", {})
   const [list, setList] = useState<Page<Team> | null>(null), [games, setGames] = useState<OrganizationGame[]>([])
   const [view, setView] = useState<TeamView | null>(null)
   const returnFocus = useRef<HTMLButtonElement | null>(null)
@@ -73,16 +76,16 @@ export function TeamsPanel({ active, disabled, onInvalid }: { active: ActiveOrga
     setFilters(Object.fromEntries([...new FormData(event.currentTarget)].filter(([, value]) => value !== '').map(([key, value]) => [key, String(value)])))
     setPage(1)
   }
-  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4 sm:p-5">
+  return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4 sm:p-5"><RecordScope scope="equipes" loading={loading} disabled={blocked}>
     <div className="flex flex-wrap items-center justify-between gap-3">
-      {open && <h2 className="text-xl font-bold">{text('title')}</h2>}
-      <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => { setOpen(!open); setView(null) }}>{open ? text('close') : text('title')}</Button>
+      {!isPage && (open && <h2 className="text-xl font-bold">{text('title')}</h2>)}
+      {!isPage && <Button disabled={disabled || mutation.blocked} aria-expanded={open} onClick={() => { setOpen(!open); setView(null) }}>{open ? text('close') : text('title')}</Button>}
     </div>
     {open && <>
       {loading && <p role="status">{text('loading')}</p>}
       {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}
       {mutation.feedback}
-      <div hidden={view !== null} className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4">
       {!canManage && <p>{text('readOnly')}</p>}
       {canManage && <Button variant="primary" className="justify-self-start" disabled={blocked || !games.some((game) => game.enabled)} onClick={(event) => openView({ mode: 'create' }, event.currentTarget)}>{text('create')}</Button>}
       {canManage && !loading && !games.some((game) => game.enabled) && <p>{text('noGames')}</p>}
@@ -99,10 +102,16 @@ export function TeamsPanel({ active, disabled, onInvalid }: { active: ActiveOrga
       </WorkspaceFilters>
       <p className="text-sm text-slate-400">{text('private')}</p>
       {list?.data.length === 0 && <p className="ui-state text-sm">{text('empty')}</p>}
-      {list && <ul className="ui-card-grid">{list.data.map((team) => <li key={team.id} className="ui-card grid min-w-0 gap-3 p-4">
+      {list && <ul className="ui-card-grid">{list.data.map((team) => <RecordCard key={team.id} id={"card0:" + String(team.id)} title={<>{team.name}</>} preview={<><div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <RecordTitle level={3} className="text-lg font-bold wrap-anywhere">{team.name}</RecordTitle>
+            <p className="text-sm text-muted wrap-anywhere">{team.game_name} · {team.season} · {text('kind.' + team.kind)}</p>
+          </div>
+          <span className={team.status === 'active' ? 'rounded-md bg-emerald-400/10 px-2.5 py-1 text-sm font-medium text-emerald-200' : 'rounded-md bg-slate-700/60 px-2.5 py-1 text-sm font-medium text-slate-200'}>{text('status.' + team.status)}</span>
+        </div>{team.custom_category && <p>{team.custom_category}</p>}</>} className="ui-card grid min-w-0 gap-3 p-4" disabled={blocked}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-lg font-bold wrap-anywhere">{team.name}</h3>
+            <RecordTitle level={3} className="text-lg font-bold wrap-anywhere">{team.name}</RecordTitle>
             <p className="text-sm text-muted wrap-anywhere">{team.game_name} · {team.season} · {text('kind.' + team.kind)}</p>
           </div>
           <span className={team.status === 'active' ? 'rounded-md bg-emerald-400/10 px-2.5 py-1 text-sm font-medium text-emerald-200' : 'rounded-md bg-slate-700/60 px-2.5 py-1 text-sm font-medium text-slate-200'}>{text('status.' + team.status)}</span>
@@ -119,17 +128,20 @@ export function TeamsPanel({ active, disabled, onInvalid }: { active: ActiveOrga
           </form>
         </>}
         </div>
-      </li>)}</ul>}
+      </RecordCard>)}</ul>}
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={setPage} />}
       {canManage && list?.data.some((item) => item.status !== 'archived') && <p className="text-sm text-slate-400">{text('archiveHint')}</p>}
       </div>
-      {view?.mode === 'roster' && <WorkspaceEditor title={view.team.name}>
-        <TeamMembershipPanel active={active} team={view.team} disabled={blocked} onInvalid={onInvalid} onClose={() => setView(null)} />
+      {view && (view.mode === 'roster' || view.mode === 'lineups') && <WorkspaceEditor title={view.team.name} onClose={() => setView(null)} disabled={blocked} closeLabel={view.mode === 'roster' ? rosterText('closePanel') : lineupText('close')}>
+      <div role="group" aria-label={t('workspace.teamSections')} className="workspace-record-tabs">
+        <Button aria-pressed={view.mode === 'roster'} disabled={blocked} onClick={() => setView({ mode: 'roster', team: view.team })}>{t('workspace.teamRoster')}</Button>
+        <Button aria-pressed={view.mode === 'lineups'} disabled={blocked} onClick={() => setView({ mode: 'lineups', team: view.team })}>{t('workspace.teamLineups')}</Button>
+      </div>
+        {view.mode === 'roster'
+          ? <TeamMembershipPanel active={active} team={view.team} disabled={blocked} onInvalid={onInvalid} onClose={() => setView(null)} />
+          : <TeamLineupPanel active={active} team={view.team} disabled={blocked} onInvalid={onInvalid} onClose={() => setView(null)} />}
       </WorkspaceEditor>}
-      {view?.mode === 'lineups' && <WorkspaceEditor title={view.team.name}>
-        <TeamLineupPanel active={active} team={view.team} disabled={blocked} onInvalid={onInvalid} onClose={() => setView(null)} />
-      </WorkspaceEditor>}
-      {edit && <WorkspaceEditor title={team ? text('edit') + ' · ' + team.name : text('create')}>
+      {edit && <WorkspaceEditor title={team ? text('edit') + ' · ' + team.name : text('create')} onClose={() => setView(null)} disabled={blocked}>
         <TeamForm key={team ? team.id + team.version : 'new'} team={team}
         games={games.filter((game) => game.enabled)} disabled={blocked} errors={mutation.errors(teamsPath(org, team?.id))}
         onCancel={() => setView(null)} onSubmit={(event) => {
@@ -138,7 +150,7 @@ export function TeamsPanel({ active, disabled, onInvalid }: { active: ActiveOrga
         }} />
       </WorkspaceEditor>}
     </>}
-  </section>
+  </RecordScope></section>
 }
 function TeamForm({ team, games, disabled, errors, onSubmit, onCancel }: {
   team: Team | null; games: OrganizationGame[]; disabled: boolean; errors: Record<string, string[]>

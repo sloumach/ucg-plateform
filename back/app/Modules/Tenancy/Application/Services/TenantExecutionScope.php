@@ -33,8 +33,13 @@ final class TenantExecutionScope
     public function run(TenantExecutionContext $context, Closure $operation): mixed
     {
         $previous = $this->current;
+        $previousLanguage = app()->getLocale();
         $this->current = $context;
         try {
+            if (in_array($context->language, config('tenancy.languages'), true)) {
+                app()->setLocale($context->language);
+            }
+
             return $this->logs->scope(function () use ($context, $operation): mixed {
                 $this->logs->forget(['tenant_id', 'request_id', 'actor_user_id']);
                 $this->logs->add(['tenant_id' => $context->organizationId, 'request_id' => $context->requestId,
@@ -43,6 +48,7 @@ final class TenantExecutionScope
                 return $operation();
             });
         } finally {
+            app()->setLocale($previousLanguage);
             $this->current = $previous;
         }
     }

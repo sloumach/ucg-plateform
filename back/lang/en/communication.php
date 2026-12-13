@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'task_saved' => 'The task has been recorded.',
+    'task_stale' => 'This task has changed. Recharge it before you try again.',
+    'task_empty' => 'Enter at least one change to the task.',
+    'task_discussion' => 'Internal discussion related to a task. The fees shall be checked at each consultation.',
+    'context_fixed' => 'The addition of this announcement is final. Create another draft to change context.',
+    'discussion_fixed' => 'This discussion is related to its purpose and cannot be changed as an advertisement.',
+    'discussion_body' => 'Discussion with this element. The fees shall be checked at each consultation.',
+    'closed' => 'This field is not accepted for this operation.',
+    'too_many_scopes' => 'The number of active perimeters exceeds the consultation limit. Contact an administrator.',
+    'saved' => 'The communication has been registered.',
+    'future' => 'Choose a future expiry date.',
+    'version_required' => 'Reload your preferences before saving them.',
+    'confirm' => 'Explicitly confirm the publication.',
+    'management_required' => 'The status filter requires the management mode.',
+    'withdrawn' => 'This announcement has been withdrawn and can no longer be amended.',
+    'frozen' => 'The content and targeting of a published advertisement can no longer be changed.',
+    'empty' => 'Enter a draft change or explicit action.',
+    'target' => 'Select a valid target, or none for the entire organization.',
+    'draft_required' => 'This action requires a draft.',
+    'published_required' => 'This action requires a published announcement.',
+    'action_only' => 'This action cannot be combined with a change in the content.',
+    'required' => 'This field is mandatory.',
+    'stale' => 'This communication has changed. Recharge it before you try again.',
+    'comments_closed' => 'The comments of this announcement are closed.',
+];

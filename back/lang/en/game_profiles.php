@@ -1,0 +1,32 @@
+<?php
+
+return [
+    'profile_saved' => 'The game profile was recorded.',
+    'account_saved' => 'The external account has been recorded.',
+    'immutable' => 'The context and the established identifiers are immutable.',
+    'history_retained' => 'Keep this history using archived status.',
+    'context_unavailable' => 'This game, this platform, this region or this supplier is not available in this organization.',
+    'catalogue_invalid' => 'The configuration of the game profiles is unavailable. Contact an administrator.',
+    'profile_duplicate' => 'This person already has a profile in this game context.',
+    'account_duplicate' => 'This external identifier is already linked in this game context and this organization.',
+    'profile_stale' => 'The profile has been changed. Recharge it before you try again.',
+    'account_stale' => 'The external account has been changed. Recharge it before you try again.',
+    'profile_archived' => 'Reactivate the game profile before changing its accounts.',
+    'profile_limit' => 'This person has reached the limit of game profiles.',
+    'account_limit' => 'This profile has reached the limit of external accounts.',
+    'validation' => [
+        'required' => 'This field is mandatory.',
+        'string' => 'This field must be a text.',
+        'max' => 'This field must not exceed :max characters.',
+        'choice' => 'The selected value is not allowed.',
+        'integer' => 'This field must be an integer.',
+        'between' => 'The value must be between :min and :max.',
+        'format' => 'The format of this field is invalid.',
+        'date' => 'Use an ISO 8601 date with time zone and seconds.',
+        'future' => 'The observation date cannot be future.',
+        'uuid' => 'The version must be a valid UUID.',
+        'immutable' => 'This field cannot be provided.',
+        'empty' => 'Indicate at least one field to be changed.',
+        'account_identity' => 'Enter a stable identifier or a display name.',
+    ],
+];

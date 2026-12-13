@@ -1,3 +1,5 @@
+import { getFormatLocale } from '../../i18n/language'
+import { usePageDisclosure } from '../layout/usePageDisclosure'
 import { useState, type FormEvent } from 'react'
 import { type ActiveOrganization } from '../../api/tenancy'
 import { dashboardViews, dashboardText as text, type DashboardCatalogue, type DashboardCard, type DashboardCardDefinition } from '../../api/dashboards'
@@ -19,7 +21,7 @@ export function DashboardPanel(props: Props) {
   return <Dashboards key={context?.organization_id + ':' + context?.actor_user_id + ':' + props.active.revision + ':' + context?.permissions.join(',')} {...props} />
 }
 function Dashboards({ active, disabled, onInvalid }: Props) {
-  const [open, setOpen] = useState(false), [catalogueRevision, setCatalogueRevision] = useState(0), [view, setView] = useState('')
+  const [open, setOpen, isPage] = usePageDisclosure('tableaux'), [catalogueRevision, setCatalogueRevision] = useState(0), [view, setView] = useState('')
   const [query, setQuery] = useState<Query | null>(null)
   const [today] = useState(() => new Intl.DateTimeFormat('sv-SE', { timeZone: active.context?.timezone ?? 'UTC' }).format(new Date()))
   const [end] = useState(() => { const date = new Date(today + 'T12:00:00Z'); date.setUTCDate(date.getUTCDate() + 6); return date.toISOString().slice(0, 10) })
@@ -31,8 +33,8 @@ function Dashboards({ active, disabled, onInvalid }: Props) {
     if (selected) setQuery({ view: selected.id, from: String(form.get('from')), to: String(form.get('to')), revision: (query?.revision ?? 0) + 1 })
   }
   return <section aria-label={text('title')} className="ui-panel grid min-w-0 gap-4 p-4">
-    <h2 className="text-xl font-bold">{text('title')}</h2><p className="text-sm text-muted">{text('hint')}</p>
-    <Button disabled={disabled} aria-expanded={open} onClick={() => { setOpen(!open); setQuery(null); setCatalogueRevision((revision) => revision + 1) }}>{text(open ? 'close' : 'open')}</Button>
+    {!isPage && <h2 className="text-xl font-bold">{text('title')}</h2>}<p className="text-sm text-muted">{text('hint')}</p>
+    {!isPage && <Button disabled={disabled} aria-expanded={open} onClick={() => { setOpen(!open); setQuery(null); setCatalogueRevision((revision) => revision + 1) }}>{text(open ? 'close' : 'open')}</Button>}
     {open && <>{catalogue.loading && <p role="status">{text('loading')}</p>}{catalogue.error && <Alert tone="error" title={catalogue.error.message} requestId={catalogue.error.requestId} />}
       {catalogue.error && <Button disabled={disabled} onClick={() => setCatalogueRevision((revision) => revision + 1)}>{text('retry')}</Button>}
       {catalogue.data && <><form aria-label={text('filters')} onSubmit={submit} onChange={() => setQuery(null)} className="ui-filters grid min-w-0 items-end gap-3 sm:grid-cols-2">
@@ -78,7 +80,7 @@ function Card({ active, disabled, onInvalid, root, card, query }: Props & { root
     {card.status === 'available' && details && <Button disabled={blocked} onClick={() => setRefresh((value) => value + 1)}>{text(result.error ? 'retry' : 'refreshCard')}</Button>}
   </article>
 }
-function date(value: string, timezone = 'UTC') { return value.length === 10 ? value : new Date(value).toLocaleString('fr-FR', { timeZone: timezone }) }
+function date(value: string, timezone = 'UTC') { return value.length === 10 ? value : new Date(value).toLocaleString(getFormatLocale(), { timeZone: timezone }) }
 function state(value: string) {
   const known = ['active', 'unlinked', 'scheduled', 'cancelled', 'pending', 'present', 'absent', 'available', 'unavailable', 'proposed', 'confirmed', 'live', 'finished', 'validated', 'archived', 'signed', 'queued', 'stale', 'completed', 'failed', 'uploaded', 'previewed', 'processing', 'promised', 'delivered']
   return known.includes(value) ? text('state.' + value) : value

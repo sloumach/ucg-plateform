@@ -1,8 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 type ButtonVariant = 'primary' | 'secondary'
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: Ref<HTMLButtonElement>
   isLoading?: boolean
   loadingLabel?: string
   variant?: ButtonVariant
@@ -31,7 +32,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       aria-busy={isLoading || props['aria-busy']}
-      className={`inline-flex min-h-11 min-w-0 max-w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-center text-sm leading-5 font-semibold wrap-anywhere transition-colors disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait ${variantClasses[variant]} ${className}`}
+      className={`inline-flex min-h-11 min-w-0 max-w-full justify-self-start items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-center text-sm leading-5 font-semibold wrap-anywhere transition-colors disabled:cursor-not-allowed disabled:opacity-60 aria-busy:cursor-wait ${variantClasses[variant]} ${className}`}
     >
       {isLoading && <span aria-hidden="true" className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />}
       {isLoading && loadingLabel ? loadingLabel : children}

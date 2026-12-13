@@ -1,3 +1,4 @@
+import { clickWorkspaceAction } from './navigation'
 import { expect, test, type WebSocketRoute } from '@playwright/test'
 import type { MatchRecord, MatchLiveScore } from '../../src/api/matches'
 
@@ -54,19 +55,19 @@ test('direct privé : abonnement, correction, doublons et révocation sur mobile
   })
   await page.setViewportSize({ width: 375, height: 812 }); await page.goto('/?rubrique=matchs')
   const panel = page.getByRole('region', { name: 'Scrims et matchs' })
-  await panel.getByRole('button', { name: 'Ouvrir les matchs' }).click()
-  await panel.getByRole('button', { name: 'Scores en direct', exact: true }).click()
+  await expect(page.getByRole('region', { name: "Scrims et matchs", exact: true })).toBeVisible()
+  await clickWorkspaceAction(page, panel.getByRole('button', { name: 'Scores en direct', exact: true }))
   const live = page.getByRole('region', { name: 'Scores en direct', exact: true })
-  await expect(live.getByText('Direct connecté.')).toBeVisible()
-  await expect(live.getByText('Alex : 1', { exact: true })).toBeVisible()
+  await expect(live.getByText('Direct connecté.').filter({ visible: true })).toBeVisible()
+  await expect(live.getByText('Alex : 1', { exact: true }).filter({ visible: true })).toBeVisible()
   expect(authorizations).toBe(1)
   const emit = (eventId: string, tenant = org) => socket!.send(JSON.stringify({ event: 'match.score.changed', channel, data: JSON.stringify({ event_id: eventId, organization_id: tenant, match_id: id, changed_at: new Date().toISOString() }) }))
   pending = true; emit('correction-pending')
-  await expect(live.getByText(/Recalcul en attente/)).toBeVisible()
+  await expect(live.getByText(/Recalcul en attente/).filter({ visible: true })).toBeVisible()
   await expect(live.getByText('Alex : 1', { exact: true })).toHaveCount(0)
   pending = false; corrected = true; emit('correction-complete')
-  await expect(live.getByText('Alex : 0', { exact: true })).toBeVisible()
-  await expect(live.getByText(/Scores provisoires/)).toBeVisible()
+  await expect(live.getByText('Alex : 0', { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(live.getByText(/Scores provisoires/).filter({ visible: true })).toBeVisible()
   const count = reads
   emit('correction-complete'); emit('foreign', a)
   await page.waitForTimeout(500)

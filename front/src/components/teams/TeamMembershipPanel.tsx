@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { getFormatLocale } from '../../i18n/language'
+import { RecordScope, RecordCard, RecordTitle } from '../layout/RecordScope'
+import { useRecordListState } from '../layout/recordNavigation'
+import { useContext, useEffect, useState, type FormEvent } from 'react'
 import { tenancyRequest, type ActiveOrganization, type Page } from '../../api/tenancy'
 import { listPeople, type Person } from '../../api/people'
 import { isAbortError } from '../../api/errors'
@@ -13,17 +16,19 @@ import { apiError, isoDate, localDate, shouldReloadContext } from '../people/peo
 import { usePeopleMutation } from '../people/usePeopleMutation'
 import { WorkspaceFilters } from '../layout/WorkspaceFilters'
 import { WorkspaceEditor } from '../layout/WorkspaceEditor'
+import { WorkspaceDialogContext } from '../layout/workspaceDialogContext'
 type Action = 'close' | 'cancel' | 'transfer' | 'promotion'
 type Editor = 'new' | { period: TeamMembership; action: Action } | null
 export function TeamMembershipPanel({ active, team, disabled, onInvalid, onClose }: {
   active: ActiveOrganization; team: Team; disabled: boolean; onInvalid: () => void; onClose: () => void
 }) {
+  const inDialog = useContext(WorkspaceDialogContext) !== null
   const org = active.context?.organization_id, revision = active.revision ?? undefined
   const allowed = active.context?.permissions.includes('sports.read') ?? false
   const manage = allowed && team.status !== 'archived' && (active.context?.permissions.includes('teams.manage') ?? false)
   const path = org ? teamsPath(org, team.id) : ''
-  const [page, setPage] = useState(1), [eventPage, setEventPage] = useState(1), [refresh, setRefresh] = useState(0)
-  const [filters, setFilters] = useState<Record<string, string>>({}), [editor, setEditor] = useState<Editor>(null)
+  const [page, setPage] = useRecordListState("appartenances", "page", 1), [eventPage, setEventPage] = useRecordListState("appartenances", "eventPage", 1), [refresh, setRefresh] = useState(0)
+  const [filters, setFilters] = useRecordListState<Record<string, string>>("appartenances", "filters", {}), [editor, setEditor] = useState<Editor>(null)
   const [list, setList] = useState<Page<TeamMembership> | null>(null), [events, setEvents] = useState<Page<TeamMovement> | null>(null)
   const [loading, setLoading] = useState(false), [error, setError] = useState<ReturnType<typeof apiError> | null>(null)
   const [clock, setClock] = useState(() => Date.now())
@@ -54,13 +59,13 @@ export function TeamMembershipPanel({ active, team, disabled, onInvalid, onClose
     setFilters(Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== '').map(([key, value]) => [key, key === 'at' ? isoDate(String(value)) ?? '' : String(value)])))
     setPage(1)
   }
-  return <section aria-label={text('title') + ' ' + team.name} className="ui-editor grid min-w-0 grid-cols-1 gap-4 p-4">
+  return <section aria-label={text('title') + ' ' + team.name} className="ui-editor grid min-w-0 grid-cols-1 gap-4 p-4"><RecordScope scope="appartenances" loading={loading} disabled={blocked}>
     <h3 className="font-bold [overflow-wrap:anywhere]">{text('title')} · {team.name}</h3>
     <p>{text('rules')}</p><p className="text-sm text-slate-400">{text('rightsHint')}</p>
-    <Button disabled={mutation.blocked} onClick={onClose}>{text('closePanel')}</Button>
+    {!inDialog && <Button disabled={mutation.blocked} onClick={onClose}>{text('closePanel')}</Button>}
     {loading && <p role="status">{text('loading')}</p>}
     {error && <Alert tone="error" title={error.message} requestId={error.requestId} />}{mutation.feedback}
-    <div hidden={editor !== null} className="grid min-w-0 gap-4">
+    <div className="grid min-w-0 gap-4">
       <WorkspaceFilters>
         <form aria-label={text('filter')} onSubmit={search} className="ui-filters grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectField name="role_key" title={text('role')} disabled={blocked}><option value="">{text('all')}</option>{sportingRoles.map((role) => <option key={role} value={role}>{text('role.' + role)}</option>)}</SelectField>
@@ -74,20 +79,20 @@ export function TeamMembershipPanel({ active, team, disabled, onInvalid, onClose
       {list && <ul className="ui-card-grid">{list.data.map((period) => {
         const future = new Date(period.starts_at).getTime() > clock
         const editable = period.status === 'active' && (!period.ends_at || new Date(period.ends_at).getTime() > clock)
-        return <li key={period.id} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3">
-          <h4 className="font-bold [overflow-wrap:anywhere]">{period.pseudonym ?? period.person_id} · {text('role.' + period.role_key)}</h4>
-          <p className="[overflow-wrap:anywhere]">{new Date(period.starts_at).toLocaleString('fr')} → {period.ends_at ? new Date(period.ends_at).toLocaleString('fr') : text('noEnd')}</p>
+        return <RecordCard key={period.id} id={"card0:" + String(period.id)} title={<>{period.pseudonym ?? period.person_id} · {text('role.' + period.role_key)}</>} preview={<><RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{period.pseudonym ?? period.person_id} · {text('role.' + period.role_key)}</RecordTitle><p className="[overflow-wrap:anywhere]">{new Date(period.starts_at).toLocaleString(getFormatLocale())} → {period.ends_at ? new Date(period.ends_at).toLocaleString(getFormatLocale()) : text('noEnd')}</p></>} className="ui-card grid min-w-0 grid-cols-1 gap-2 p-3" disabled={blocked}>
+          <RecordTitle level={4} className="font-bold [overflow-wrap:anywhere]">{period.pseudonym ?? period.person_id} · {text('role.' + period.role_key)}</RecordTitle>
+          <p className="[overflow-wrap:anywhere]">{new Date(period.starts_at).toLocaleString(getFormatLocale())} → {period.ends_at ? new Date(period.ends_at).toLocaleString(getFormatLocale()) : text('noEnd')}</p>
           <p>{text('status.' + period.status)} · {period.effective ? text('effective') : text('notEffective')}</p>
           {manage && editable && <div className="flex flex-wrap gap-2">
             <Button disabled={blocked} onClick={() => setEditor({ period, action: future ? 'cancel' : 'close' })}>{text(future ? 'cancel' : 'close')}</Button>
             {!future && <Button disabled={blocked} onClick={() => setEditor({ period, action: 'transfer' })}>{text('transfer')}</Button>}
             {!future && team.kind === 'academy' && <Button disabled={blocked} onClick={() => setEditor({ period, action: 'promotion' })}>{text('promotion')}</Button>}
           </div>}
-        </li>
+        </RecordCard>
       })}</ul>}
       {list && <Pagination currentPage={list.meta.current_page} totalPages={list.meta.last_page} disabled={blocked} onPageChange={setPage} />}
     </div>
-    {editor && manage && <WorkspaceEditor title={editor === 'new' ? text('add') : text(editor.action)}>
+    {editor && manage && <WorkspaceEditor title={editor === 'new' ? text('add') : text(editor.action)} onClose={() => setEditor(null)} disabled={blocked}>
       <MembershipForm key={editor === 'new' ? 'new' : editor.period.id + editor.action} editor={editor} team={team} active={active} disabled={blocked}
       onInvalid={onInvalid} errors={mutation.errors(path + '/memberships' + (editor === 'new' ? '' : '/' + editor.period.id))} onCancel={() => setEditor(null)}
       onSubmit={(event, body) => mutation.propose(event, text(editor === 'new' ? 'add' : editor.action), path + '/memberships' + (editor === 'new' ? '' : '/' + editor.period.id), body, editor !== 'new')} />
@@ -95,11 +100,11 @@ export function TeamMembershipPanel({ active, team, disabled, onInvalid, onClose
     <h4 className="font-bold">{text('history')}</h4>
     {events?.data.length === 0 && <p>{text('noHistory')}</p>}
     {events && <ul className="grid min-w-0 grid-cols-1 gap-2">{events.data.map((movement) => <li className="text-sm [overflow-wrap:anywhere]" key={movement.id}>
-      {text('action.' + movement.action)} · {text('reason.' + movement.reason_key)} · {new Date(movement.effective_at).toLocaleString('fr')} · {text('author')} {movement.actor_user_id}
+      {text('action.' + movement.action)} · {text('reason.' + movement.reason_key)} · {new Date(movement.effective_at).toLocaleString(getFormatLocale())} · {text('author')} {movement.actor_user_id}
       <span> · {movement.team_name}{movement.destination_team_name && ' → ' + movement.destination_team_name}</span>
     </li>)}</ul>}
     {events && <Pagination currentPage={events.meta.current_page} totalPages={events.meta.last_page} disabled={blocked} onPageChange={setEventPage} />}
-  </section>
+  </RecordScope></section>
 }
 function MembershipForm({ editor, team, active, disabled, errors, onSubmit, onCancel, onInvalid }: {
   editor: Exclude<Editor, null>; team: Team; active: ActiveOrganization; disabled: boolean; errors: Record<string, string[]>

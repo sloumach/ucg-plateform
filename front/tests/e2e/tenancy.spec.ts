@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, navigateTo } from './navigation'
 import { expect, test } from '@playwright/test'
 
 test('sélection tenant, droits rechargés et confirmation explicite dans le navigateur', async ({ page }) => {
@@ -50,26 +51,27 @@ test('sélection tenant, droits rechargés et confirmation explicite dans le nav
   })
 
   await page.goto('/')
-  await expect(page.getByText('Organisation active : Alpha')).toBeVisible()
-  await page.getByRole('link', { name: 'Membres et accès' }).click()
-  await page.getByRole('link', { name: 'Invitations', exact: true }).click()
-  await page.getByRole('button', { name: 'Inviter un membre' }).click()
+  await expect(page.getByText('Organisation active : Alpha').filter({ visible: true })).toBeVisible()
+  await navigateTo(page, "Membres")
+  await navigateTo(page, "Invitations")
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Inviter un membre' }))
   const email = page.getByLabel('E-mail de la personne invitée')
   await email.fill('member@example.test')
   const accessCheck = page.waitForResponse((response) => response.url().endsWith('/active-organization') && response.request().method() === 'GET')
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await accessCheck
   await expect(email).toHaveValue('member@example.test')
-  await page.getByRole('button', { name: 'Envoyer l’invitation' }).click()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Envoyer l’invitation' }))
   const confirmation = page.getByRole('region', { name: 'Confirmer l’action' })
-  await expect(confirmation).toBeFocused()
+  await expect(confirmation).toBeVisible()
+  expect(await page.getByRole('dialog', { name: 'Confirmer l’action', exact: true }).evaluate(element => element.contains(document.activeElement))).toBe(true)
   await expect(confirmation).toContainText('organisation Alpha')
   expect(invited).toBe(false)
-  await confirmation.getByRole('button', { name: 'Confirmer et continuer' }).click()
-  await expect(page.getByText('Invitation envoyée.')).toBeVisible()
-  await page.getByRole('link', { name: 'Aperçu' }).click()
-  await page.getByRole('button', { name: /Ouvrir Beta/ }).click()
-  await expect(page.getByText('Organisation active : Beta')).toBeVisible()
+  await clickWorkspaceAction(page, page.getByRole('button', { name: 'Confirmer et continuer' }))
+  await expect(page.getByText('Invitation envoyée.').filter({ visible: true })).toBeVisible()
+  await navigateTo(page, "Organisations")
+  await clickWorkspaceAction(page, page.getByRole('button', { name: /Ouvrir Beta/ }))
+  await expect(page.getByText('Organisation active : Beta').filter({ visible: true })).toBeVisible()
   await expect(page.getByLabel('Contexte d’organisation')).toHaveText('Beta')
   await expect(page.getByRole('heading', { name: 'Inviter un membre' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Quitter cette organisation' })).toBeEnabled()
