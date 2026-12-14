@@ -1,3 +1,4 @@
+import { navigateTo, openWorkspaceRecord } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import type { CalendarActivity } from '../../src/api/calendar'
@@ -33,7 +34,7 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
   const form = panel.getByRole('form', { name: 'Enregistrer l’activité' })
 
   async function openCalendar() {
-    await panel.getByRole('button', { name: 'Ouvrir le calendrier', exact: true }).click()
+    await expect(panel).toBeVisible()
     await panel.getByText('Filtres', { exact: true }).click()
     await filters.getByLabel('Du (inclus)').fill(from)
     await filters.getByLabel('Au (exclu)').fill(to)
@@ -61,7 +62,7 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
 
   await login(page, 'browser-calendar@example.test')
   await page.getByRole('button', { name: /Ouvrir Calendar Alpha/ }).click()
-  await page.getByRole('link', { name: 'Calendrier', exact: true }).click()
+  await navigateTo(page, 'Calendrier')
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Calendar Alpha')
   await openCalendar()
   await expect(panel.getByText('Aucune activité accessible dans cette période.', { exact: true })).toBeVisible()
@@ -111,8 +112,9 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
   const created = await approve(`${root}/activities`, 'POST', 201)
   expect(created.starts_at).toBe(`${from}T12:00:00+00:00`)
   expect(created.participants.map((person) => person.id)).toEqual([data.person])
-  const card = panel.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Activité calendrier réelle', exact: true }) })
-  await expect(card).toContainText('21:00')
+  const card = panel.getByRole('region', { name: 'Fiche détaillée', exact: true })
+  await expect(panel.getByRole('link').filter({ hasText: 'Activité calendrier réelle' })).toContainText('21:00')
+  await openWorkspaceRecord(page, panel, 'Activité calendrier réelle')
   await card.getByRole('button', { name: 'Modifier l’activité', exact: true }).click()
   await form.getByLabel('Début dans le fuseau d’origine').fill(`${from}T14:00`)
   await form.getByLabel('Fin dans le fuseau d’origine').fill(`${from}T15:00`)
@@ -136,8 +138,10 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
   })
   expect(foreignParticipant.status()).toBe(404)
 
+  await card.getByRole('button', { name: 'Retour à la liste' }).click()
   await page.reload()
   await openCalendar()
+  await openWorkspaceRecord(page, panel, 'Activité calendrier réelle')
   await expect(card).toContainText('23:00')
   await expect(card).toContainText('Calendar player A')
   await expect(card).toContainText('Calendar player B')
@@ -156,6 +160,7 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
   })
   expect(archivedEdit.status()).toBe(409)
   expect((await archivedEdit.json()).code).toBe('CALENDAR_ARCHIVED')
+  await card.getByRole('button', { name: 'Retour à la liste' }).click()
   await expect(panel.getByText('Aucune activité accessible dans cette période.', { exact: true })).toBeVisible()
   await page.reload()
   await openCalendar()
@@ -163,6 +168,7 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
   await filters.getByLabel('Périmètre de consultation').selectOption('1')
   await filters.getByLabel('Afficher les archives en mode gestion').check()
   await filters.getByRole('button', { name: 'Afficher la période', exact: true }).click()
+  await openWorkspaceRecord(page, panel, 'Activité calendrier réelle')
   await expect(card.getByText('Activité annulée', { exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Modifier l’activité', exact: true })).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
@@ -170,10 +176,10 @@ test('calendrier réel : indisponibilité, création, horaires et participants, 
   expect(history.ok()).toBe(true)
   expect((await history.json()).data.map((change: { kind: string }) => change.kind).sort()).toEqual(['cancelled', 'rescheduled'])
 
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Calendar Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Calendar Beta')
-  await page.getByRole('link', { name: 'Calendrier', exact: true }).click()
+  await navigateTo(page, 'Calendrier')
   await openCalendar()
   await expect(panel.getByRole('heading', { name: 'Beta calendrier privé', exact: true })).toBeVisible()
   await expect(panel.getByText('Activité calendrier réelle', { exact: true })).toHaveCount(0)

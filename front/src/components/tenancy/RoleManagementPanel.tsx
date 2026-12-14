@@ -284,10 +284,10 @@ export function RoleManagementPanel({ active, disabled: parentDisabled, onChange
         <h4 ref={editorHeading} tabIndex={-1} className="scroll-mt-28 font-semibold md:col-span-2">{t('roles.assign')}</h4>
         <RoleAssignmentMemberPicker key={orgId + ':' + revision} organizationId={context.organization_id} revision={revision} disabled={disabled}
           error={memberRequired ? t('roles.memberRequired') : fieldError('user_id', assignmentsPath)} onSelectionChange={() => setMemberRequired(false)} />
-        <label className="grid content-start gap-2 text-sm leading-5 font-semibold">{t('roles.role')}<select name="role_id" required className={`${selectClass} text-base font-normal`} disabled={disabled}>
+        <label className="grid content-start gap-2 text-sm leading-5 font-semibold">{t('roles.role')}<select name="role_id" required className={`${selectClass} min-h-12 text-base font-normal`} disabled={disabled}>
           <option value="">{t('roles.choose')}</option>{data.roles.data.filter((role) => role.active && role.permissions.every((key) => { const permission = data.catalogue!.permissions.find((entry) => entry.key === key); return permission?.scope_types ? permission.scope_types.includes(scopeType) : scopeType === 'organization' || !permission?.organization_only })).map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
         </select></label>
-        <label className="grid content-start gap-2 text-sm leading-5 font-semibold">{t('roles.scope')}<select name="scope_type" className={`${selectClass} text-base font-normal`} disabled={disabled} value={scopeType} onChange={(event) => setScopeType(event.target.value as ScopeType)}>
+        <label className="grid content-start gap-2 text-sm leading-5 font-semibold">{t('roles.scope')}<select name="scope_type" className={`${selectClass} min-h-12 text-base font-normal`} disabled={disabled} value={scopeType} onChange={(event) => setScopeType(event.target.value as ScopeType)}>
           {data.catalogue.scope_types.map((type) => <option key={type} value={type}>{scopeName(type)}</option>)}
         </select></label>
         {data.roles.meta.last_page > 1 && <div className="md:col-span-2">

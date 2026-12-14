@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, navigateTo, openWorkspaceRecord } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext } from '@playwright/test'
 import { api, constrainOrigins, frontend, login } from './support'
@@ -23,8 +24,7 @@ test('IAM réel : attribuer les quatre périmètres, modifier une cohorte limit�
   await login(page, 'browser-scope-manager@example.test')
   page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
   await page.getByRole('button', { name: /Ouvrir Scopes Alpha/ }).click()
-  await page.getByRole('link', { name: 'Membres et accès', exact: true }).click()
-  await page.getByRole('link', { name: 'Affectations', exact: true }).click()
+  await navigateTo(page, 'Affectations')
   const grants: { id: string; role_id: string; scope_type: string; scope_id: string; starts_at: string; ends_at: null; version: string }[] = []
   for (const type of ['team', 'game', 'cohort', 'event'] as const) {
     await page.getByRole('button', { name: 'Nouvelle affectation', exact: true }).click()
@@ -52,21 +52,21 @@ test('IAM réel : attribuer les quatre périmètres, modifier une cohorte limit�
     await login(view, 'browser-scope-subject@example.test')
     view.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()) })
     await view.getByRole('button', { name: /Ouvrir Scopes Alpha/ }).click()
-    await view.getByRole('link', { name: 'Équipes et jeux', exact: true }).click()
+    await navigateTo(view, 'Mes équipes autorisées')
     const teams = view.getByRole('region', { name: 'Mes équipes autorisées', exact: true })
-    await teams.getByRole('button', { name: 'Mes équipes autorisées', exact: true }).click()
+    await expect(teams).toBeVisible()
     await teams.getByRole('button', { name: 'Équipe limitée', exact: true }).click()
     await expect(teams.getByRole('heading', { name: 'Équipe limitée', exact: true })).toBeVisible()
     await expect(teams.getByText('Équipe cachée', { exact: true })).toHaveCount(0)
-    await view.getByRole('link', { name: 'Membres et accès', exact: true }).click()
-    await view.getByRole('link', { name: 'Mes accès limités', exact: true }).click()
+    await navigateTo(view, 'Mes accès limités')
     const limited = view.getByRole('region', { name: 'Mes accès limités', exact: true })
-    await limited.getByRole('button', { name: 'Mes accès limités', exact: true }).click()
+    await expect(limited).toBeVisible()
     const academy = limited.getByRole('region', { name: 'Académie : cohortes et cycles', exact: true })
     await academy.getByRole('button', { name: 'Académie : cohortes et cycles', exact: true }).click()
     await expect(academy.getByRole('heading', { name: 'Cohorte limitée', exact: true })).toBeVisible()
     await expect(academy.getByText('Cohorte cachée', { exact: true })).toHaveCount(0)
     await expect(academy.getByRole('button', { name: 'Créer une cohorte', exact: true })).toHaveCount(0)
+    await openWorkspaceRecord(view, academy, 'Cohorte limitée')
     await academy.getByRole('button', { name: 'Modifier Cohorte limitée', exact: true }).click()
     const edit = academy.getByRole('form', { name: 'Enregistrer la cohorte', exact: true })
     await edit.getByLabel('Nom', { exact: true }).fill('Cohorte modifiée avec accès limité')
@@ -77,11 +77,11 @@ test('IAM réel : attribuer les quatre périmètres, modifier une cohorte limit�
     await expect(academy.getByRole('heading', { name: 'Cohorte modifiée avec accès limité', exact: true })).toBeVisible()
 
     const calendar = limited.getByRole('region', { name: 'Calendrier des activités', exact: true })
-    await calendar.getByRole('button', { name: 'Ouvrir le calendrier', exact: true }).click()
+    await clickWorkspaceAction(view, calendar.getByRole('button', { name: 'Ouvrir le calendrier', exact: true }))
     await expect(calendar.getByRole('heading', { name: 'Événement limité', exact: true })).toBeVisible()
     await expect(calendar.getByText('Événement caché', { exact: true })).toHaveCount(0)
     const games = limited.getByRole('region', { name: 'Jeux de l’organisation', exact: true })
-    await games.getByRole('button', { name: 'Jeux de l’organisation', exact: true }).click()
+    await clickWorkspaceAction(view, games.getByRole('button', { name: 'Jeux de l’organisation', exact: true }))
     await expect(games.getByText('VALORANT', { exact: true })).toBeVisible()
     await expect(games.locator('li')).toHaveCount(1)
 
@@ -97,12 +97,11 @@ test('IAM réel : attribuer les quatre périmètres, modifier une cohorte limit�
     }
     expect((await reader.request.get(api + '/api/v1/tenants/' + data.org + '/games/' + data.game, { headers: await headers(reader) })).status()).toBe(403)
     expect((await reader.request.get(api + '/api/v1/tenants/' + data.org + '/teams/' + data.team, { headers: await headers(reader) })).status()).toBe(403)
-    await view.getByRole('link', { name: 'Équipes et jeux', exact: true }).click()
-    await teams.getByRole('button', { name: 'Mes équipes autorisées', exact: true }).click()
+    await navigateTo(view, 'Mes équipes autorisées')
+    await expect(teams).toBeVisible()
     await expect(teams.getByText('Aucun accès équipe limité actif.', { exact: true })).toBeVisible()
-    await view.getByRole('link', { name: 'Membres et accès', exact: true }).click()
-    await view.getByRole('link', { name: 'Mes accès limités', exact: true }).click()
-    await limited.getByRole('button', { name: 'Mes accès limités', exact: true }).click()
+    await navigateTo(view, 'Mes accès limités')
+    await expect(limited).toBeVisible()
     await expect(limited.getByText('Aucun droit limité supplémentaire actif.', { exact: true })).toBeVisible()
     expect(readerExternal).toEqual([])
   } finally { await reader.close() }

@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, navigateTo } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { api, constrainOrigins, frontend, login } from './support'
@@ -9,13 +10,12 @@ const root = '/api/v1/tenants/' + data.alpha + '/sponsors/' + data.sponsor + '/a
 
 async function openAgreement(page: Page) {
   await page.getByRole('button', { name: /Ouvrir Sponsor Alpha/ }).click()
-  await page.getByRole('link', { name: 'Contrats et partenariats', exact: true }).click()
-  await page.getByRole('link', { name: 'Partenariats', exact: true }).click()
+  await navigateTo(page, 'Partenariats')
   const partners = page.getByRole('region', { name: 'Prospects et partenariats', exact: true })
-  await partners.getByRole('button', { name: 'Ouvrir les prospects', exact: true }).click()
-  await partners.getByRole('button', { name: 'Ouvrir le dossier', exact: true }).click()
-  await partners.getByRole('button', { name: 'Accords', exact: true }).click()
-  await partners.getByRole('button', { name: 'Ouvrir l’accord', exact: true }).click()
+  await expect(partners).toBeVisible()
+  await clickWorkspaceAction(page, partners.getByRole('button', { name: 'Ouvrir le dossier', exact: true }))
+  await clickWorkspaceAction(page, partners.getByRole('button', { name: 'Accords', exact: true }))
+  await clickWorkspaceAction(page, partners.getByRole('button', { name: 'Ouvrir l’accord', exact: true }))
   return partners
 }
 
@@ -94,10 +94,10 @@ test('accord sponsor réel : événement et média, approbation indépendante, p
   expect(await partners.locator('script,img,iframe').count()).toBe(0)
   await page.setViewportSize({ width: 320, height: 844 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Sponsor Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Sponsor Beta')
-  await page.getByRole('link', { name: 'Contrats et partenariats', exact: true }).click()
+  await navigateTo(page, 'Partenariats')
   const hidden = await context.request.get(api + root.replace(data.alpha, data.beta) + '/exposures', { headers: await headers(context, data.beta) })
   expect(hidden.status()).toBe(404)
   expect(external).toEqual([]); expect(errors).toEqual([])

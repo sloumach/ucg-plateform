@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Testing\PendingCommand;
+use RuntimeException;
 use Tests\TestCase;
 
 class LocalSuperadminAccountSeederTest extends TestCase
@@ -29,6 +30,15 @@ class LocalSuperadminAccountSeederTest extends TestCase
         $this->assertTrue(Hash::check($password, $account->password));
         $this->assertFalse($account->hasMfa());
         $this->assertDatabaseCount('platform_roles', 0);
+    }
+
+    public function test_seed_requires_a_password_when_run_without_a_command(): void
+    {
+        app()->detectEnvironment(fn (): string => 'local');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Un mot de passe de 16 à 72 octets est requis.');
+        (new LocalSuperadminAccountSeeder)->run();
     }
 
     public function test_seed_creates_no_account_outside_local(): void

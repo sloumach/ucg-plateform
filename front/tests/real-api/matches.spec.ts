@@ -1,3 +1,4 @@
+import { navigateTo, openWorkspaceRecord } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import type { MatchCorrection, MatchCorrectionPage, MatchGamePage, MatchLineupRevision, MatchRecord, MatchResult, MatchResultPage, MatchScorecard, MatchStatus } from '../../src/api/matches'
@@ -38,15 +39,15 @@ test('match réel : compositions, scores, approbation indépendante, correction 
   await page.setViewportSize({ width: 375, height: 812 })
   const root = `${api}/api/v1/tenants/${data.alpha}/matches`
   const panel = page.getByRole('region', { name: 'Scrims et matchs', exact: true })
-  const card = panel.getByRole('heading', { name: 'Match navigateur réel', exact: true }).locator('..')
+  const card = panel.getByRole('region', { name: 'Fiche détaillée', exact: true })
   const scores = panel.getByRole('region', { name: 'Parties et scores', exact: true })
   const results = panel.getByRole('region', { name: 'Résultats et validation', exact: true })
   const corrections = panel.getByRole('region', { name: 'Corrections des scores', exact: true })
   await login(page, 'browser-match@example.test')
   await page.getByRole('button', { name: /Ouvrir Match Alpha/ }).click()
-  await page.getByRole('link', { name: 'Matchs et compétitions', exact: true }).click()
+  await navigateTo(page, 'Matchs')
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Match Alpha')
-  await panel.getByRole('button', { name: 'Ouvrir les matchs', exact: true }).click()
+  await expect(panel).toBeVisible()
   await panel.getByRole('button', { name: 'Nouveau match', exact: true }).click()
   const form = panel.getByRole('form', { name: 'Enregistrer le match', exact: true })
   await form.getByLabel('Titre du match', { exact: true }).fill('Match navigateur réel')
@@ -56,10 +57,9 @@ test('match réel : compositions, scores, approbation indépendante, correction 
   await form.getByLabel('Fuseau IANA d’origine').fill('UTC')
   await form.getByLabel('Début dans le fuseau d’origine').fill(`${data.day}T10:00`)
   await form.getByLabel('Fin dans le fuseau d’origine').fill(`${data.day}T11:00`)
-  await form.getByLabel('Nature du participant', { exact: true }).selectOption('team')
   for (const team of data.teams) {
-    await form.getByLabel('Participant à ajouter', { exact: true }).selectOption(team.team)
-    await form.getByRole('button', { name: 'Ajouter ce participant', exact: true }).click()
+    await form.getByLabel('Choisir notre équipe', { exact: true }).selectOption(team.team)
+    await form.getByRole('button', { name: 'Ajouter notre équipe', exact: true }).click()
   }
   for (const width of [375, 320]) {
     await page.setViewportSize({ width, height: 812 })
@@ -88,6 +88,7 @@ test('match réel : compositions, scores, approbation indépendante, correction 
   expect(unchanged.ok()).toBe(true)
   expect((await unchanged.json()).data.map((item: MatchRecord) => item.id)).toEqual([created.id])
 
+  await openWorkspaceRecord(page, panel, created.title)
   for (const [index, team] of data.teams.entries()) {
     const participant = created.participants[index]
     await card.getByRole('button', { name: `Composition et remplaçants · ${participant.label}`, exact: true }).click()
@@ -158,11 +159,14 @@ test('match réel : compositions, scores, approbation indépendante, correction 
     reviewer.on('pageerror', (error) => errors.push(error.message))
     await login(reviewer, 'browser-reviewer@example.test')
     await reviewer.getByRole('button', { name: /Ouvrir Match Alpha/ }).click()
-    await reviewer.getByRole('link', { name: 'Matchs et compétitions', exact: true }).click()
+    await navigateTo(reviewer, 'Matchs')
     const reviewerPanel = reviewer.getByRole('region', { name: 'Scrims et matchs', exact: true })
     async function validate(winner: string) {
-      await reviewerPanel.getByRole('button', { name: 'Ouvrir les matchs', exact: true }).click()
-      const reviewerCard = reviewerPanel.getByRole('heading', { name: created.title, exact: true }).locator('..')
+      await expect(reviewerPanel).toBeVisible()
+      if (!await reviewerPanel.getByRole('region', { name: 'Fiche détaillée', exact: true }).isVisible()) {
+        await openWorkspaceRecord(reviewer, reviewerPanel, created.title)
+      }
+      const reviewerCard = reviewerPanel.getByRole('region', { name: 'Fiche détaillée', exact: true })
       await expect(reviewerCard.getByRole('button', { name: 'Changer le statut du match', exact: true })).toHaveCount(0)
       await reviewerCard.getByRole('button', { name: 'Résultats et validation', exact: true }).click()
       await reviewerPanel.getByRole('button', { name: 'Approuver le résultat', exact: true }).click()
@@ -181,7 +185,7 @@ test('match réel : compositions, scores, approbation indépendante, correction 
     const denied = await reviewerContext.request.post(`${root}/${created.id}/corrections`, { headers: reviewerHeaders, data: {} })
     expect(denied.status()).toBe(403)
     await page.reload()
-    await panel.getByRole('button', { name: 'Ouvrir les matchs', exact: true }).click()
+    await expect(panel).toBeVisible()
     await card.getByRole('button', { name: 'Corrections des scores', exact: true }).click()
     await corrections.getByRole('button', { name: 'Préparer une correction', exact: true }).click()
     const correction = corrections.getByRole('form', { name: 'Demander la correction et le recalcul', exact: true })
@@ -212,19 +216,21 @@ test('match réel : compositions, scores, approbation indépendante, correction 
     expect(corrected.scorecard.recalculation_pending).toBe(false)
     expect(corrected.data[0].results.map((entry) => entry.score)).toEqual([7, 13])
     await page.reload()
-    await panel.getByRole('button', { name: 'Ouvrir les matchs', exact: true }).click()
+    await expect(panel).toBeVisible()
     await card.getByRole('button', { name: 'Corrections des scores', exact: true }).click()
     await expect(corrections.getByRole('heading', { name: '#1 · Recalcul terminé', exact: true })).toBeVisible()
+    await openWorkspaceRecord(page, corrections, 'Recalcul terminé')
     await expect(corrections).toContainText('Inversion des scores selon le rapport fictif corrigé.')
     const invalidatedResponse = await context.request.get(`${root}/${created.id}/results`, { headers: freshHeaders })
     expect(invalidatedResponse.ok()).toBe(true)
     expect((await invalidatedResponse.json() as MatchResultPage).result.status).toBe('disputed')
+    await page.keyboard.press('Escape')
     const correctedSubmission = await submit('Rapport privé fictif MATCH-BROWSER-001 corrigé')
     expect(correctedSubmission.score_revision).toBe(accepted.id)
     await reviewer.reload()
     await validate(created.participants[1].id)
     await page.reload()
-    await panel.getByRole('button', { name: 'Ouvrir les matchs', exact: true }).click()
+    await expect(panel).toBeVisible()
     await expect(card.getByText('Validé · Privé : créateur, responsable et personnes inscrites', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     const persisted = await context.request.get(`${root}/${created.id}/results`, { headers: await headers(context) })
@@ -237,13 +243,13 @@ test('match réel : compositions, scores, approbation indépendante, correction 
   } finally {
     await reviewerContext.close()
   }
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Match Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Match Beta')
-  await page.getByRole('link', { name: 'Matchs et compétitions', exact: true }).click()
-  await panel.getByRole('button', { name: 'Ouvrir les matchs', exact: true }).click()
+  await navigateTo(page, 'Matchs')
+  await expect(panel).toBeVisible()
   await expect(panel.getByRole('heading', { name: 'Beta match privé', exact: true })).toBeVisible()
-  await expect(card).toHaveCount(0)
+  await expect(panel.getByRole('heading', { name: created.title, exact: true })).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Nouveau match', exact: true })).toHaveCount(0)
   const betaHeaders = await headers(context)
   const confirmed = await context.request.post(`${api}/api/v1/active-organization/confirmation`, {

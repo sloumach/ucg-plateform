@@ -58,6 +58,18 @@ export async function clickWorkspaceAction(page: Page, target: Locator) {
   await target.click()
 }
 
+export async function openMobileMenu(page: Page) {
+  // On narrow screens a notification can cover the menu button.
+  const dismiss = page.getByRole('button', { name: 'Fermer la notification', exact: true })
+  for (const button of (await dismiss.all()).reverse()) {
+    if (await button.isVisible()) await button.click()
+  }
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  const menu = page.getByRole('dialog', { name: 'Menu', exact: true })
+  await expect(menu).toBeVisible()
+  return menu
+}
+
 export async function navigateTo(page: Page, name: string) {
   const windows = page.locator('dialog[data-workspace-dialog][open]')
   while (await windows.count() > 0) {
@@ -70,8 +82,8 @@ export async function navigateTo(page: Page, name: string) {
   if (await desktop.isVisible()) {
     await desktop.getByRole('link', { name, exact: true }).click()
   } else {
-    await page.getByRole('button', { name: 'Menu', exact: true }).click()
-    await page.getByRole('dialog', { name: 'Menu', exact: true }).getByRole('link', { name, exact: true }).click()
-    await expect(page.getByRole('dialog', { name: 'Menu', exact: true })).toHaveCount(0)
+    const menu = await openMobileMenu(page)
+    await menu.getByRole('link', { name, exact: true }).click()
+    await expect(menu).toHaveCount(0)
   }
 }

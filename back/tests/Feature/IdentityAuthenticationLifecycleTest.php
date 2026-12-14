@@ -7,6 +7,7 @@ use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -157,6 +158,8 @@ class IdentityAuthenticationLifecycleTest extends TestCase
         $resetMail = (new ResetPassword('secret-token'))->toMail($user);
         $verificationMail = (new VerifyEmail)->toMail($user);
 
+        $this->assertInstanceOf(MailMessage::class, $resetMail);
+        $this->assertInstanceOf(MailMessage::class, $verificationMail);
         $this->assertStringContainsString(
             'http://localhost:5173/?reset_token=secret-token&email=member%40ucg.test',
             (string) $resetMail->actionUrl,

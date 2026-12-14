@@ -20,7 +20,7 @@ class LocalSuperadminAccountSeeder extends Seeder
             return;
         }
 
-        $password = $this->command->secret('Mot de passe du compte super admin local (16 à 72 octets)');
+        $password = $this->command?->secret('Mot de passe du compte super admin local (16 à 72 octets)');
         if (! is_string($password) || strlen($password) < 16 || strlen($password) > 72 || str_contains($password, "\0")) {
             throw new RuntimeException('Un mot de passe de 16 à 72 octets est requis.');
         }

@@ -1,3 +1,4 @@
+import { navigateTo, openWorkspaceRecord } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import type { ReportExport, ReportExportPage } from '../../src/api/reportExports'
@@ -29,7 +30,7 @@ async function headers(context: BrowserContext, confirm = false) {
 const exportsPanel = (page: Page) => page.getByRole('region', { name: 'Exports privés de pilotage', exact: true })
 async function openDashboard(page: Page) {
   const dashboard = page.getByRole('region', { name: 'Tableaux de bord par rôle', exact: true })
-  await dashboard.getByRole('button', { name: 'Ouvrir les tableaux de bord', exact: true }).click()
+  await expect(dashboard).toBeVisible()
   const filters = dashboard.getByRole('form', { name: 'Filtres du tableau de bord', exact: true })
   await filters.getByLabel('Début de la fenêtre').fill(data.from)
   await filters.getByLabel('Fin de la fenêtre').fill(data.to)
@@ -44,7 +45,7 @@ test('export réel : génération en file, CSV privé, idempotence, expiration e
   await page.setViewportSize({ width: 375, height: 812 })
   await login(page, 'browser-export@example.test')
   await page.getByRole('button', { name: /Ouvrir Export Alpha/ }).click()
-  await page.getByRole('link', { name: 'Tableaux de bord et statistiques', exact: true }).click()
+  await navigateTo(page, 'Tableaux de bord')
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Export Alpha')
   await openDashboard(page)
   const panel = exportsPanel(page)
@@ -94,6 +95,7 @@ test('export réel : génération en file, CSV privé, idempotence, expiration e
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }
   const first = await requestExport('Export Alpha', data.alpha)
+  await openWorkspaceRecord(page, panel, 'Effectif actif · Direction · Prêt')
   await expect(panel.getByText('Lignes : 2', { exact: true })).toBeVisible()
   const alphaHeaders = await headers(context)
   const repeated = await context.request.post(root, { headers: alphaHeaders, data: first.body })
@@ -109,6 +111,7 @@ test('export réel : génération en file, CSV privé, idempotence, expiration e
   await page.reload()
   await openDashboard(page)
   await panel.getByRole('button', { name: 'Ouvrir mes exports', exact: true }).click()
+  await openWorkspaceRecord(page, panel, 'Effectif actif · Direction · Prêt')
   await expect(panel.getByText('Lignes : 2', { exact: true })).toBeVisible()
   const csv = await download(first.row.id)
   expect(csv.split('\r\n').filter(Boolean)).toHaveLength(3)
@@ -128,7 +131,7 @@ test('export réel : génération en file, CSV privé, idempotence, expiration e
       other.on('pageerror', (error) => errors.push(error.message))
       await login(other, email)
       await other.getByRole('button', { name: /Ouvrir Export Alpha/ }).click()
-      await other.getByRole('link', { name: 'Tableaux de bord et statistiques', exact: true }).click()
+      await navigateTo(other, 'Tableaux de bord')
       await openDashboard(other)
       const otherHeaders = await headers(otherContext, true)
       if (permitted) {
@@ -156,10 +159,10 @@ test('export réel : génération en file, CSV privé, idempotence, expiration e
   const stale = await context.request.get(`${root}/${first.row.id}/download`, { headers: await headers(context) })
   expect(stale.status()).toBe(409)
   expect((await stale.json()).code).toBe('REPORT_EXPORT_STALE')
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Export Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Export Beta')
-  await page.getByRole('link', { name: 'Tableaux de bord et statistiques', exact: true }).click()
+  await navigateTo(page, 'Tableaux de bord')
   await openDashboard(page)
   await panel.getByRole('button', { name: 'Ouvrir mes exports', exact: true }).click()
   await expect(panel.getByText('Aucun export accessible.', { exact: true })).toBeVisible()
@@ -167,6 +170,7 @@ test('export réel : génération en file, CSV privé, idempotence, expiration e
   expect(foreignDownload.status()).toBe(404)
   const second = await requestExport('Export Beta', data.beta)
   expect(second.row.id).not.toBe(first.row.id)
+  await openWorkspaceRecord(page, panel, 'Effectif actif · Direction · Prêt')
   const betaCsv = await download(second.row.id)
   expect(betaCsv.split('\r\n').filter(Boolean)).toHaveLength(2)
   expect(betaCsv).toContain(data.betaPerson)

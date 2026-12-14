@@ -1,3 +1,4 @@
+import { navigateTo } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { api, constrainOrigins, fixtureCode, frontend } from './support'
@@ -29,7 +30,7 @@ test('connexion réelle, MFA, création persistée et isolation lors du changeme
   await page.getByRole('button', { name: 'Valider le code' }).click()
   await page.getByRole('button', { name: /Ouvrir Browser Alpha/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Browser Alpha')
-  await page.getByRole('link', { name: 'Fiches et profils', exact: true }).click()
+  await navigateTo(page, 'Joueurs et staff')
   await expect(page.getByRole('button', { name: /Ouvrir Browser Foreign/ })).toHaveCount(0)
   const panel = page.getByRole('region', { name: 'Personnes', exact: true })
   await panel.getByRole('button', { name: 'Ajouter une personne' }).click()
@@ -63,10 +64,10 @@ test('connexion réelle, MFA, création persistée et isolation lors du changeme
     expect(await hidden.text()).not.toMatch(/Beta private|Foreign private/)
   }
 
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Browser Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Browser Beta')
-  await page.getByRole('link', { name: 'Fiches et profils', exact: true }).click()
+  await navigateTo(page, 'Joueurs et staff')
   await expect(panel.getByText('Beta private player', { exact: true })).toBeVisible()
   await expect(panel.getByText('Alpha browser player', { exact: true })).toHaveCount(0)
   await expect(panel.getByRole('button', { name: 'Ajouter une personne' })).toHaveCount(0)
@@ -89,9 +90,9 @@ test('connexion réelle, MFA, création persistée et isolation lors du changeme
     await expect(panel.getByText('Beta private player', { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Browser Alpha/ }).click()
-  await page.getByRole('link', { name: 'Fiches et profils', exact: true }).click()
+  await navigateTo(page, 'Joueurs et staff')
   await panel.getByRole('button', { name: 'Ouvrir la fiche Alpha browser player', exact: true }).click()
   const returned = (await (await context.request.get(`${api}/api/v1/active-organization`, { headers })).json()).data
   const readHeaders = { ...headers, 'X-Tenant-Revision': returned.revision }
@@ -101,6 +102,7 @@ test('connexion réelle, MFA, création persistée et isolation lors du changeme
   const alphaList = await context.request.get(`${api}/api/v1/tenants/${fixture.alpha}/people`, { headers: readHeaders })
   expect(alphaList.ok()).toBe(true)
   expect((await alphaList.json()).data).toHaveLength(1)
+  await panel.getByRole('button', { name: 'Fermer la fiche', exact: true }).click()
   await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Connexion', exact: true })).toBeVisible()
   const endedSession = await context.request.get(`${api}/api/v1/auth/me`, { headers })

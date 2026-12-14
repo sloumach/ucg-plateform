@@ -1,3 +1,4 @@
+import { navigateTo } from '../e2e/navigation'
 import { createHmac } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
@@ -105,8 +106,8 @@ test('MFA réel : activation, TOTP, récupération à usage unique et révocatio
     expect(new Set(codes).size).toBe(10)
     await recoveryRegion.getByRole('button', { name: 'J’ai conservé mes codes', exact: true }).click()
     await expect(workspace).toBeVisible()
-  await page.getByRole('link', { name: 'Mon compte', exact: true }).click()
-  await page.getByRole('link', { name: 'Double authentification', exact: true }).click()
+    await navigateTo(page, 'Mon compte')
+    await navigateTo(page, 'Double authentification')
     await page.reload()
     await expect(panel.getByText('MFA activé et session vérifiée.', { exact: true })).toBeVisible()
     await expect(recoveryRegion).toHaveCount(0)
@@ -124,8 +125,8 @@ test('MFA réel : activation, TOTP, récupération à usage unique et révocatio
     await mutation(other, 'challenge', otherPanel.getByRole('button', { name: 'Valider le code', exact: true }), 200)
     await expect(other.getByRole('heading', { name: 'Mes organisations', exact: true })).toBeVisible()
     expect((await context.request.get(`${api}/api/v1/auth/me`, { headers: plainHeaders })).status()).toBe(401)
-    await other.getByRole('link', { name: 'Mon compte', exact: true }).click()
-    await other.getByRole('link', { name: 'Double authentification', exact: true }).click()
+    await navigateTo(other, 'Mon compte')
+    await navigateTo(other, 'Double authentification')
     await other.reload()
     await expect(otherPanel.getByText('MFA activé et session vérifiée.', { exact: true })).toBeVisible()
 
@@ -139,8 +140,8 @@ test('MFA réel : activation, TOTP, récupération à usage unique et révocatio
     await mutation(page, 'challenge', panel.getByRole('button', { name: 'Valider le code', exact: true }), 200,
       () => panel.getByLabel('Code de l’application (6 chiffres)', { exact: true }).fill(totp(secret)))
     await expect(workspace).toBeVisible()
-    await page.getByRole('link', { name: 'Mon compte', exact: true }).click()
-    await page.getByRole('link', { name: 'Double authentification', exact: true }).click()
+    await navigateTo(page, 'Mon compte')
+    await navigateTo(page, 'Double authentification')
     await expect(panel.getByRole('button', { name: 'Désactiver le MFA', exact: true })).toHaveCount(0)
     const noDisable = await context.request.delete(`${api}/api/v1/auth/mfa`, { headers: await headers(context), data: { password } })
     expect(noDisable.status()).toBe(409)
@@ -160,7 +161,7 @@ test('MFA réel : activation, TOTP, récupération à usage unique et révocatio
     await otherPanel.getByLabel('Code de récupération', { exact: true }).fill(renewed[0])
     await mutation(other, 'challenge', otherPanel.getByRole('button', { name: 'Valider le code', exact: true }), 200)
     await other.reload()
-    await other.getByRole('link', { name: 'Organisations', exact: true }).click()
+    await navigateTo(other, 'Organisations')
     await other.getByRole('button', { name: /Ouvrir MFA Alpha/ }).click()
     await expect(other.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('MFA Alpha')
     const activeResponse = await otherContext.request.get(`${api}/api/v1/active-organization`, { headers: plainHeaders })

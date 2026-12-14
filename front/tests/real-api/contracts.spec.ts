@@ -1,3 +1,4 @@
+import { clickWorkspaceAction, navigateTo, openWorkspaceRecord } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import type { ContractEvent, ContractRecord, ContractStatus } from '../../src/api/contractRecords'
@@ -42,8 +43,12 @@ function panel(page: Page) { return page.getByRole('region', { name: 'Contrats d
 function detail(page: Page) { return panel(page).getByRole('region', { name: 'Consulter le dossier', exact: true }) }
 
 async function openContract(page: Page, title: string) {
-  await panel(page).getByRole('button', { name: 'Contrats de l’organisation', exact: true }).click()
-  await panel(page).getByRole('heading', { name: title, exact: true }).locator('..').getByRole('button', { name: 'Consulter le dossier', exact: true }).click()
+  // Reloading a record URL keeps the contract selected.
+  await expect(panel(page).getByRole('heading', { name: title, exact: true })).toBeVisible()
+  if (await panel(page).getByRole('link').filter({ hasText: title }).isVisible()) {
+    await openWorkspaceRecord(page, panel(page), title)
+  }
+  await panel(page).getByRole('button', { name: 'Consulter le dossier', exact: true }).click()
   await expect(detail(page).getByRole('heading', { name: title, exact: true })).toBeVisible()
 }
 
@@ -56,7 +61,7 @@ async function transition(page: Page, url: string, status: ContractStatus) {
     await form.getByLabel('Je confirme la réception d’une signature obtenue hors de la plateforme.', { exact: true }).check()
   }
   if (status === 'terminated') await form.getByLabel('Date de résiliation déclarée').fill(data.today)
-  await form.getByRole('button', { name: 'Enregistrer le changement de statut', exact: true }).click()
+  await clickWorkspaceAction(page, form.getByRole('button', { name: 'Enregistrer le changement de statut', exact: true }))
   const record = await approve<ContractRecord>(page, `${url}/transitions`, 'POST', 200)
   expect(record.status).toBe(status)
   return record
@@ -70,10 +75,9 @@ test('contrat réel : préparation, confidentialité financière, approbation in
   await page.setViewportSize({ width: 375, height: 812 })
   await login(page, 'browser-contract@example.test')
   await page.getByRole('button', { name: /Ouvrir Contract Alpha/ }).click()
-  await page.getByRole('link', { name: 'Contrats et partenariats', exact: true }).click()
+  await navigateTo(page, 'Contrats')
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Contract Alpha')
   const root = `${api}/api/v1/tenants/${data.alpha}/contracts`
-  await panel(page).getByRole('button', { name: 'Contrats de l’organisation', exact: true }).click()
   await panel(page).getByRole('button', { name: 'Créer un dossier de contrat', exact: true }).click()
   const form = panel(page).getByRole('form', { name: 'Enregistrer le dossier de contrat', exact: true })
   await form.getByLabel('Référence stable', { exact: true }).fill('browser-contract-001')
@@ -150,7 +154,7 @@ test('contrat réel : préparation, confidentialité financière, approbation in
     administrator.on('pageerror', (error) => errors.push(error.message))
     await login(administrator, 'browser-contract-admin@example.test')
     await administrator.getByRole('button', { name: /Ouvrir Contract Alpha/ }).click()
-    await administrator.getByRole('link', { name: 'Contrats et partenariats', exact: true }).click()
+    await navigateTo(administrator, 'Contrats')
     await openContract(administrator, updated.title)
     await expect(detail(administrator).getByRole('button', { name: 'Conditions financières restreintes', exact: true })).toHaveCount(0)
     await expect(administrator.locator('body')).not.toContainText('PRIVATE_BROWSER_PAYMENT_TERMS')
@@ -180,7 +184,7 @@ test('contrat réel : préparation, confidentialité financière, approbation in
     reviewer.on('pageerror', (error) => errors.push(error.message))
     await login(reviewer, 'browser-contract-reviewer@example.test')
     await reviewer.getByRole('button', { name: /Ouvrir Contract Alpha/ }).click()
-    await reviewer.getByRole('link', { name: 'Contrats et partenariats', exact: true }).click()
+    await navigateTo(reviewer, 'Contrats')
     await openContract(reviewer, updated.title)
     await detail(reviewer).getByRole('button', { name: 'Conditions financières restreintes', exact: true }).click()
     const restricted = detail(reviewer).getByRole('region', { name: 'Conditions financières restreintes', exact: true })
@@ -218,12 +222,14 @@ test('contrat réel : préparation, confidentialité financière, approbation in
   const pendingArchive = await context.request.post(`${url}/transitions`, { headers: await headers(context), data: { version: persisted.version, status: 'archived' } })
   expect(pendingArchive.status()).toBe(409)
   expect((await pendingArchive.json()).code).toBe('CONTRACT_PENDING_OBLIGATIONS')
+  await openWorkspaceRecord(page, detail(page), 'Contrôle du rapport fictif')
   await detail(page).getByRole('button', { name: 'Modifier le suivi · Contrôle du rapport fictif', exact: true }).click()
   const obligation = detail(page).getByRole('form', { name: 'Obligation Contrôle du rapport fictif', exact: true })
   await obligation.getByLabel('État de l’obligation').selectOption('completed')
   await obligation.getByRole('button', { name: 'Enregistrer le suivi de l’obligation', exact: true }).click()
   const completed = await approve<ContractRecord>(page, `${url}/obligations/${persisted.obligations![0].id}`, 'PATCH', 200)
   expect(completed.pending_obligations_count).toBe(0)
+  await detail(page).getByRole('button', { name: 'Retour à la liste', exact: true }).click()
   const archived = await transition(page, url, 'archived')
   expect(archived.obligations?.[0].status).toBe('completed')
   const archivedEdit = await context.request.patch(url, { headers: await headers(context), data: { version: archived.version, title: 'Must never persist' } })
@@ -243,10 +249,10 @@ test('contrat réel : préparation, confidentialité financière, approbation in
   expect(historyResponse.ok()).toBe(true)
   const history = (await historyResponse.json()).data as ContractEvent[]
   expect(history.map((event) => event.to_status).sort()).toEqual(['draft', 'in_review', 'approved', 'sent', 'signed', 'active', 'terminated', 'archived'].sort())
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Contract Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Contract Beta')
-  await page.getByRole('link', { name: 'Contrats et partenariats', exact: true }).click()
+  await navigateTo(page, 'Contrats')
   await openContract(page, 'Beta contrat privé')
   await expect(panel(page).getByRole('heading', { name: updated.title, exact: true })).toHaveCount(0)
   await expect(panel(page).getByRole('button', { name: 'Créer un dossier de contrat', exact: true })).toHaveCount(0)

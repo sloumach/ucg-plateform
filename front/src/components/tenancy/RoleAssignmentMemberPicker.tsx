@@ -50,7 +50,7 @@ export function RoleAssignmentMemberPicker({ organizationId, revision, disabled,
 
   return <fieldset className="grid min-w-0 gap-2 md:col-span-2">
     <legend className="mb-2 text-sm font-semibold">{t('roles.chooseMember')}</legend>
-    <FormField type="search" name="member_search" label={t('roles.memberSearch')} value={search} maxLength={254} disabled={disabled}
+    <FormField type="search" name="member_search" className="min-h-12" label={t('roles.memberSearch')} value={search} maxLength={254} disabled={disabled}
       spellCheck={false} autoComplete="off" aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
       onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault() }}
       onChange={(event) => {

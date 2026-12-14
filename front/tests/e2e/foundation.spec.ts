@@ -9,6 +9,8 @@ test('le socle frontend communique avec l API Laravel', async ({ page }) => {
   await expect(page.getByLabel('Mot de passe')).toBeEditable()
 
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('combobox', { name: 'Langue de l’interface' })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByLabel('Adresse e-mail')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('Mot de passe')).toBeFocused()

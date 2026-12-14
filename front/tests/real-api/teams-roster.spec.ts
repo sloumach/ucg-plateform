@@ -1,3 +1,4 @@
+import { navigateTo, openWorkspaceRecord, returnToRecordList } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Locator } from '@playwright/test'
 import type { TeamMembership } from '../../src/api/teamMemberships'
@@ -39,7 +40,7 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
   await login(page, 'browser-roster@example.test')
   await page.getByRole('button', { name: /Ouvrir Roster Alpha/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Roster Alpha')
-  await page.getByRole('link', { name: 'Fiches et profils', exact: true }).click()
+  await navigateTo(page, 'Joueurs et staff')
   const people = page.getByRole('region', { name: 'Personnes', exact: true })
   await people.getByRole('button', { name: 'Ajouter une personne' }).click()
   await people.getByLabel('Pseudonyme', { exact: true }).fill('Roster browser player')
@@ -48,15 +49,14 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
   const person = await approve(people, `${base}/people`, 'POST', 201)
   await expect(people.getByText('Roster browser player', { exact: true })).toBeVisible()
 
-  await page.getByRole('link', { name: 'Équipes et jeux', exact: true }).click()
-  await page.getByRole('button', { name: 'Équipes de l’organisation', exact: true }).click()
+  await navigateTo(page, 'Équipes')
   const teams = page.getByRole('region', { name: 'Équipes de l’organisation', exact: true })
   const savedTeams: { id: string; version: string; name: string }[] = []
   for (const [slug, name] of [['roster-source', 'Roster source'], ['roster-destination', 'Roster destination']]) {
     await teams.getByRole('button', { name: 'Créer une équipe', exact: true }).click()
     const form = teams.getByRole('form', { name: 'Enregistrer l’équipe' })
     if (slug === 'roster-destination') {
-      await expect(teams.getByRole('heading', { name: 'Roster source', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('dialog', { name: 'Créer une équipe' }).getByRole('heading', { name: 'Roster source', exact: true })).toHaveCount(0)
       await expect(form).toBeVisible()
     }
     await form.getByLabel('Jeu activé').selectOption(data.game)
@@ -79,9 +79,8 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
   const [source, destination] = savedTeams
   const sourcePath = `${base}/teams/${source.id}`
   const destinationPath = `${base}/teams/${destination.id}`
-  const teamCard = (name: string) => teams.getByRole('listitem').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  const sourceCard = teamCard(source.name)
-  await sourceCard.getByRole('button', { name: 'Effectif et historique', exact: true }).click()
+  await openWorkspaceRecord(page, teams, source.name)
+  await teams.getByRole('button', { name: 'Effectif et historique', exact: true }).click()
   const sourceRoster = page.getByRole('region', { name: `Effectif et historique ${source.name}`, exact: true })
   await sourceRoster.getByRole('button', { name: 'Ajouter une appartenance', exact: true }).click()
   const membershipForm = sourceRoster.getByRole('form', { name: 'Enregistrer l’appartenance' })
@@ -109,6 +108,7 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
   })
   expect(foreignMembership.status()).toBe(404)
 
+  await openWorkspaceRecord(page, sourceRoster, 'Roster browser player')
   await sourceRoster.getByRole('button', { name: 'Changer d’équipe', exact: true }).click()
   await membershipForm.getByLabel('Équipe de destination').selectOption(destination.id)
   await membershipForm.getByLabel('Fonction sportive', { exact: true }).selectOption('substitute')
@@ -121,11 +121,15 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
   expect(stale.status()).toBe(409)
   expect((await stale.json()).code).toBe('TEAM_MEMBERSHIP_VERSION_STALE')
 
-  await sourceRoster.getByRole('button', { name: 'Fermer l’effectif', exact: true }).click()
-  await teamCard(destination.name).getByRole('button', { name: 'Effectif et historique', exact: true }).click()
+  await returnToRecordList(page, sourceRoster)
+  await teams.getByRole('button', { name: 'Fermer l’effectif', exact: true }).click()
+  await returnToRecordList(page, teams)
+  await openWorkspaceRecord(page, teams, destination.name)
+  await teams.getByRole('button', { name: 'Effectif et historique', exact: true }).click()
   const targetRoster = page.getByRole('region', { name: `Effectif et historique ${destination.name}`, exact: true })
   await expect(targetRoster.getByRole('heading', { name: 'Roster browser player · Remplaçant', exact: true })).toBeVisible()
   await expect.poll(() => Date.now()).toBeGreaterThan(new Date(transferred.starts_at).getTime() + 1000)
+  await openWorkspaceRecord(page, targetRoster, 'Roster browser player')
   await targetRoster.getByRole('button', { name: 'Clôturer la période', exact: true }).click()
   const closeForm = targetRoster.getByRole('form', { name: 'Enregistrer l’appartenance' })
   await closeForm.getByLabel('Date d’effet').fill(new Date().toISOString().slice(0, 19).replace(/:00$/, ''))
@@ -140,9 +144,10 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
   expect((await terminal.json()).code).toBe('TEAM_MEMBERSHIP_IMMUTABLE')
 
   await page.reload()
-  await page.getByRole('button', { name: 'Équipes de l’organisation', exact: true }).click()
-  await teamCard(destination.name).getByRole('button', { name: 'Effectif et historique', exact: true }).click()
+  await expect(teams.getByRole('heading', { name: destination.name, exact: true })).toBeVisible()
+  await teams.getByRole('button', { name: 'Effectif et historique', exact: true }).click()
   await expect(targetRoster.getByRole('heading', { name: 'Roster browser player · Remplaçant', exact: true })).toBeVisible()
+  await openWorkspaceRecord(page, targetRoster, 'Roster browser player')
   await expect(targetRoster.getByText('Clôturée · Non effective à la date consultée', { exact: true })).toBeVisible()
   const persistedHeaders = await headers()
   for (const [path, actions] of [[sourcePath, ['created', 'transfer']], [destinationPath, ['close', 'transfer']]] as const) {
@@ -165,14 +170,14 @@ test('personne et équipes réelles, transfert de roster, clôture et accès ten
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }
 
-  await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+  await navigateTo(page, 'Organisations')
   await page.getByRole('button', { name: /Ouvrir Roster Beta/ }).click()
   await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Roster Beta')
-  await page.getByRole('link', { name: 'Équipes et jeux', exact: true }).click()
+  await navigateTo(page, 'Équipes')
   await expect(page.getByText(/Roster browser player/)).toHaveCount(0)
-  await page.getByRole('button', { name: 'Équipes de l’organisation', exact: true }).click()
   await expect(teams.getByRole('button', { name: 'Créer une équipe', exact: true })).toHaveCount(0)
-  await teamCard('Beta roster team').getByRole('button', { name: 'Effectif et historique', exact: true }).click()
+  await openWorkspaceRecord(page, teams, 'Beta roster team')
+  await teams.getByRole('button', { name: 'Effectif et historique', exact: true }).click()
   const betaRoster = page.getByRole('region', { name: 'Effectif et historique Beta roster team', exact: true })
   await expect(betaRoster.getByRole('heading', { name: 'Beta roster player · Titulaire', exact: true })).toBeVisible()
   await expect(betaRoster.getByRole('button', { name: 'Ajouter une appartenance', exact: true })).toHaveCount(0)

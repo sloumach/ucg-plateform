@@ -1,3 +1,4 @@
+import { navigateTo, openMobileMenu, openWorkspaceRecord } from '../e2e/navigation'
 import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import type { Invitation, Membership } from '../../src/api/tenancy'
@@ -62,8 +63,7 @@ test('invitations réelles : expiration, révocation, acceptation, rôle limité
 
     await login(page, 'browser-inviter@example.test')
     await page.getByRole('button', { name: /Ouvrir Invitation Alpha/ }).click()
-    await page.getByRole('link', { name: 'Membres et accès', exact: true }).click()
-    await page.getByRole('link', { name: 'Invitations', exact: true }).click()
+    await navigateTo(page, 'Invitations')
     await expect(page.getByLabel('Contexte d’organisation')).toHaveText('Invitation Alpha')
     const form = page.getByRole('heading', { name: 'Inviter un membre', exact: true }).locator('..')
     async function invite() {
@@ -98,10 +98,11 @@ test('invitations réelles : expiration, révocation, acceptation, rôle limité
     expect(foreignRevoke.status()).toBe(404)
     await page.reload()
     await expect(page.getByText(`${email} · Membre · En attente`, { exact: true })).toBeVisible()
-    const managerCard = page.getByText(`${email} · Membre · En attente`, { exact: true }).locator('..')
-    await managerCard.getByRole('button', { name: 'Révoquer', exact: true }).click()
+    await openWorkspaceRecord(page, page.locator('main'), `${email} · Membre · En attente`)
+    await page.getByRole('button', { name: 'Révoquer', exact: true }).click()
     expect((await approve(page, 'Invitation Alpha', `${root}/${first.id}`, 'DELETE', 200)).status).toBe('revoked')
-    await expect(page.getByText(`${email} · Membre · Révoquée`, { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: `${email} · Membre · Révoquée`, exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Retour à la liste', exact: true }).click()
     await recipient.reload()
     const revokedCard = recipient.getByText('Invitation Alpha · Membre · Révoquée', { exact: true }).locator('..')
     await expect(revokedCard).toBeVisible()
@@ -161,10 +162,13 @@ test('invitations réelles : expiration, révocation, acceptation, rôle limité
     const invitations = await context.request.get(`${api}/api/v1/${root}`, { headers: await headers(context) })
     expect(invitations.ok()).toBe(true)
     expect((await invitations.json()).data.map((invitation: Invitation) => invitation.status).sort()).toEqual(['expired', 'revoked', 'accepted'].sort())
-    await page.getByRole('link', { name: 'Aperçu', exact: true }).click()
+    await navigateTo(page, 'Organisations')
     await page.getByRole('button', { name: /Ouvrir Invitation Beta/ }).click()
     await expect(page.getByRole('group', { name: 'Contexte d’organisation' })).toHaveText('Invitation Beta')
-    await page.getByRole('link', { name: 'Membres et accès', exact: true }).click()
+    const menu = await openMobileMenu(page)
+    await expect(menu.getByRole('link', { name: 'Invitations', exact: true })).toHaveCount(0)
+    await menu.getByRole('link', { name: 'Mes affectations', exact: true }).click()
+    await expect(menu).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Inviter un membre', exact: true })).toHaveCount(0)
     await expect(page.getByText(`${email} · Membre · Acceptée`, { exact: true })).toHaveCount(0)
     const betaHeaders = await headers(context)
