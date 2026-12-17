@@ -1,0 +1,53 @@
+name: VPS DEV - Test SSH
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ssh-test:
+    name: Verify the restricted SSH connection
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: vps-dev
+      deployment: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: Verify VPS identity and forced command
+        shell: bash
+        env:
+          UCG_SSH_KNOWN_HOSTS: ${{ vars.UCG_SSH_KNOWN_HOSTS }}
+          UCG_SSH_PRIVATE_KEY: ${{ secrets.UCG_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${UCG_SSH_KNOWN_HOSTS:?Missing environment variable UCG_SSH_KNOWN_HOSTS}"
+          : "${UCG_SSH_PRIVATE_KEY:?Missing environment secret UCG_SSH_PRIVATE_KEY}"
+          work=$(mktemp -d)
+          trap 'rm -f -- "$work/key" "$work/known_hosts"; rmdir -- "$work"' EXIT
+          printf '%s\n' "${UCG_SSH_PRIVATE_KEY//$'\r'/}" > "$work/key"
+          unset UCG_SSH_PRIVATE_KEY
+          printf '%s\n' "${UCG_SSH_KNOWN_HOSTS//$'\r'/}" > "$work/known_hosts"
+
+          host_fp=$(ssh-keygen -lf "$work/known_hosts" | awk '{print $2}')
+          if [[ "$host_fp" != 'SHA256:MZwl7vli8A9ybK3aH4WraZzsjFUOOfAtzcqDsPg7z80' ]]; then
+            echo '::error::Unexpected VPS fingerprint. Check UCG_SSH_KNOWN_HOSTS.'
+            exit 1
+          fi
+          ssh-keygen -y -P '' -f "$work/key" >/dev/null
+
+          # The server must ignore the requested command and return its test marker.
+          reply=$(ssh -F none -n -T -a -x -i "$work/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none \
+            -o PreferredAuthentications=publickey -o ConnectTimeout=12 \
+            -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 \
+            -o GlobalKnownHostsFile=none -o UserKnownHostsFile="$work/known_hosts" \
+            -o UpdateHostKeys=no -o ClearAllForwardings=yes \
+            ucg-deploy@ucgorg.abdessalem.tn 'echo UCG_ORIGINAL_TEST')
+          if [[ "$reply" != UCG_SSH_DEV_OK ]]; then
+            echo '::error::Unexpected response. Verify the forced SSH command.'
+            exit 1
+          fi
+          echo 'UCG_SSH_DEV_OK'
