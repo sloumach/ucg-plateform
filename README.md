@@ -7218,6 +7218,30 @@ Le fichier `compose.ci.yaml` est réservé à ce test. Le fichier `compose.yaml`
 seul décrit les services applicatifs du VPS et réutilise le volume externe
 `ucg-vps-dev_storage`. La base existante reste gérée séparément.
 
+#### Transfert manuel des images DEV
+
+Après installation de `deploy/vps-dev/receive.sh` par `install-receiver.sh` sur le
+VPS, lancer **VPS DEV - Test SSH** puis **VPS DEV - Transfert manuel** sur `main`.
+Le second workflow vérifie que le commit est en tête de `main` et que sa dernière
+préparation automatique a réussi. Il faut un artefact encore disponible.
+
+La [commande imposée par OpenSSH](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT)
+conserve le test SSH et accepte une archive de 512 Mio au maximum. Le compte
+`ucg-deploy` doit rester sans groupe supplémentaire. Une seule réception peut
+s’exécuter à la fois et elle réserve 2 Gio libres sur le disque. Après contrôle
+de la taille et du SHA-256, l’archive remplace le fichier d’attente
+`/var/lib/ucg-deploy/incoming/images.tar.gz`. Aucun chargement Docker ni
+redémarrage de service n’a lieu. L’empreinte contrôle le transfert, elle ne
+constitue pas une autorisation de déploiement.
+
+Le test local `bash deploy/vps-dev/test-receiver.sh` utilise un conteneur
+jetable. L’installateur conserve l’ancienne règle dans
+`/var/lib/ucg-deploy/.ssh/authorized_keys.before-transfer`. Pour rétablir la
+règle de test, vérifier d’abord que la clé n’a pas changé depuis l’installation
+puis restaurer cette copie avec les droits d’origine.
+
+#### Préparation manuelle d’un candidat
+
 Le déclenchement manuel par `workflow_dispatch` reste disponible.
 Il doit être présent sur la branche par défaut pour apparaître comme workflow
 exécutable manuellement ; sélectionner ensuite la branche souhaitée selon la
