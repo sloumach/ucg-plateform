@@ -7195,11 +7195,11 @@ accord de production par cette seule vérification.
 
 ### Préparation sur GitHub Actions
 
-Chaque push sur `staging` déclenche `Release candidate` sur le commit reçu.
+Chaque push sur `main` ou `staging` déclenche `Release candidate` sur le commit reçu.
 Le workflow attend jusqu’à 35 minutes les trois contrôles de qualité puis
 prépare le profil DEV pour le domaine commun `https://ucgorg.abdessalem.tn`.
 Le chemin de l’API est `/api/v1` et la clé publique Reverb est `ucgorg-vps-dev`.
-Un nouveau push sur cette branche annule la préparation automatique précédente.
+Un nouveau push annule la préparation automatique précédente de la même branche.
 
 Le script `deploy/vps-dev/smoke.sh` vérifie le manifeste du candidat, construit
 les images PHP et Nginx et crée un projet Docker temporaire nommé `ucg-ci-…`.
@@ -7207,6 +7207,13 @@ Il applique les migrations à un PostgreSQL 17 jetable, teste le frontend, l’A
 les cookies et les services de fond puis retire la pile de test. Les identifiants
 de test sont générés pour chaque exécution. La publication de l’artefact dépend
 de la réussite du test. Le workflow ne se connecte pas au VPS.
+
+Sur un push vers `main`, le workflow conserve aussi pendant un jour l’artefact
+`vps-dev-images-COMMIT`. Il contient `images.tar.gz` et son empreinte `SHA256SUMS`.
+L’archive regroupe uniquement les images PHP et Nginx testées, étiquetées avec
+le SHA complet du commit. PostgreSQL, les volumes et les identifiants temporaires
+restent en dehors de l’archive.
+
 Le fichier `compose.ci.yaml` est réservé à ce test. Le fichier `compose.yaml`
 seul décrit les services applicatifs du VPS et réutilise le volume externe
 `ucg-vps-dev_storage`. La base existante reste gérée séparément.
@@ -7227,7 +7234,7 @@ CIs ne sont pas encore terminées, attendre leur résultat avant de relancer man
 Le token du collecteur n’est pas transmis aux processus de build.
 
 Le job teste les garde-fous, installe les dépendances frontend avec `npm ci`,
-refait les audits npm/Composer et compile le profil choisi. Il publie uniquement
+refait les audits npm/Composer et compile le profil choisi. Il publie
 le **dossier exact nouvellement construit et vérifié**, via l’artefact de workflow
 `candidate-COMMIT-PROFIL`, conservé 14 jours. Les droits d’accès à cet artefact sont
 ceux du dépôt ; il ne contient pas de secrets d’environnement serveur. Le `.htaccess`

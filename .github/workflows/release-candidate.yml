@@ -2,7 +2,7 @@ name: Release candidate
 
 on:
   push:
-    branches: [staging]
+    branches: [main, staging]
   workflow_dispatch:
     inputs:
       profile:
@@ -25,7 +25,7 @@ jobs:
     name: Verify quality and prepare immutable candidate
     if: github.ref_type == 'branch' && (github.event_name == 'workflow_dispatch' || !github.event.deleted)
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - name: Checkout exact source commit
         uses: actions/checkout@v4
@@ -92,12 +92,34 @@ jobs:
           VITE_REVERB_PORT: '443'
           VITE_REVERB_SCHEME: https
 
-      - name: Test staging images with isolated PostgreSQL and temporary credentials
+      - name: Test DEV images with isolated PostgreSQL and temporary credentials
         if: github.event_name == 'push'
         timeout-minutes: 15
         env:
           CANDIDATE: ${{ steps.build_standard.outputs.directory }}
         run: bash deploy/vps-dev/smoke.sh "$CANDIDATE" "$GITHUB_SHA"
+
+      - name: Package the two tested DEV images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/ucg-vps-dev"
+          cd "$RUNNER_TEMP/ucg-vps-dev"
+          docker image save "ucg-vps-dev-php:$GITHUB_SHA" "ucg-vps-dev-web:$GITHUB_SHA" \
+            | gzip -1 > images.tar.gz
+          gzip -t images.tar.gz
+          sha256sum images.tar.gz > SHA256SUMS
+
+      - name: Publish tested DEV images for one day
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: vps-dev-images-${{ github.sha }}
+          path: ${{ runner.temp }}/ucg-vps-dev/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
 
       - name: Publish verified candidate artifact
         uses: actions/upload-artifact@v4

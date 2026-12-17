@@ -264,9 +264,29 @@ test('quality gate requires exact source, branch and repository for all three su
   assert.throws(() => selectQualityEvidence('fixture/project', revision, 'staging', {}))
 })
 
+test('main pushes wait for their own three checks and reject a failed retry', () => {
+  const runs = quality()
+  const select = (eventName = 'push') => selectQualityEvidence('fixture/project', revision, 'main', runs, { eventName })
+  assert.equal(select(), null) // All three successes belong to staging.
+  assert.throws(() => select('workflow_dispatch'))
+  for (const [index, workflow] of requiredWorkflows.entries()) {
+    runs[workflow].push({ ...successful(20 + index), head_branch: 'main' })
+  }
+  const backend = runs['backend-quality.yml'][1]
+  backend.status = 'in_progress'
+  backend.conclusion = null
+  assert.equal(select(), null)
+  assert.throws(() => select('workflow_dispatch'))
+  backend.status = 'completed'
+  backend.conclusion = 'success'
+  assert.deepEqual(select().runs.map((run) => run.id), [20, 21, 22])
+  runs['backend-quality.yml'].push({ ...backend, run_attempt: 2, conclusion: 'failure' })
+  assert.throws(select)
+})
+
 test('staging waits for missing or pending checks but aborts on a completed failure even while others are pending', () => {
   const runs = quality()
-  const select = () => selectQualityEvidence('fixture/project', revision, 'staging', runs, { allowPending: true })
+  const select = () => selectQualityEvidence('fixture/project', revision, 'staging', runs, { eventName: 'push' })
   assert.equal(select().runs.length, 3)
   runs[requiredWorkflows[0]] = []
   assert.equal(select(), null)

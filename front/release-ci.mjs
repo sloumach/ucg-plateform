@@ -11,8 +11,10 @@ function validateScope(repository, revision, branch) {
     || !/^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/.test(branch)) throw new Error('Invalid CI source scope.')
 }
 
-export function selectQualityEvidence(repository, revision, branch, workflows, { allowPending = false } = {}) {
+export function selectQualityEvidence(repository, revision, branch, workflows, { eventName } = {}) {
   validateScope(repository, revision, branch)
+  // Pushes start the quality workflows concurrently. Manual runs must already be green.
+  const allowPending = eventName === 'push' && (branch === 'main' || branch === 'staging')
   const runs = requiredWorkflows.map((workflow) => {
     if (!Array.isArray(workflows[workflow])) throw new Error('Required quality workflow is missing.')
     const matching = workflows[workflow].filter((run) => run.head_sha === revision && run.head_branch === branch && run.event === 'push'
@@ -71,16 +73,14 @@ async function collect() {
   const revision = process.env.GITHUB_SHA
   const branch = process.env.GITHUB_REF_NAME
   validateScope(repository, revision, branch)
-  // A staging push starts the quality jobs concurrently. Manual releases still fail fast.
-  const allowPending = process.env.GITHUB_EVENT_NAME === 'push' && branch === 'staging'
   const deadline = Date.now() + 35 * 60_000
   let evidence
   do {
     const workflows = await fetchWorkflows(repository, revision, branch)
-    evidence = selectQualityEvidence(repository, revision, branch, workflows, { allowPending })
+    evidence = selectQualityEvidence(repository, revision, branch, workflows, { eventName: process.env.GITHUB_EVENT_NAME })
     if (evidence) break
     if (Date.now() >= deadline) throw new Error('Required workflows timed out.')
-    console.log('Waiting for all three checks on this staging commit.')
+    console.log('Waiting for all three checks on this commit and branch.')
     await sleep(30_000)
   } while (!evidence)
   mkdirSync('front/reports', { recursive: true })
