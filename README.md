@@ -7218,12 +7218,21 @@ Le fichier `compose.ci.yaml` est réservé à ce test. Le fichier `compose.yaml`
 seul décrit les services applicatifs du VPS et réutilise le volume externe
 `ucg-vps-dev_storage`. La base existante reste gérée séparément.
 
-#### Transfert manuel des images DEV
+#### Transfert des images DEV
 
 Après installation de `deploy/vps-dev/receive.sh` par `install-receiver.sh` sur le
-VPS, lancer **VPS DEV - Test SSH** puis **VPS DEV - Transfert manuel** sur `main`.
+VPS, lancer **VPS DEV - Test SSH** puis **VPS DEV - Transfert des images** sur `main`.
 Le second workflow vérifie que le commit est en tête de `main` et que sa dernière
 préparation automatique a réussi. Il faut un artefact encore disponible.
+
+Le transfert automatique est désactivé par défaut. Pour l’activer, définir la
+variable **de dépôt** `UCG_DEV_AUTO_TRANSFER` à `true` dans **Settings → Secrets
+and variables → Actions → Variables**. Le prochain succès de **Release candidate**
+sur un push de ce dépôt vers `main` déclenche le transfert. Le workflow compare
+le numéro d’exécution et la tentative puis vérifie de nouveau la tête de `main`
+après le téléchargement. Un lancement manuel de **Release candidate** ou un push
+sur `staging` ne déclenche aucun envoi. Supprimer la variable désactive les futurs
+envois automatiques. **Run workflow** reste disponible pour le transfert manuel.
 
 La [commande imposée par OpenSSH](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT)
 conserve le test SSH et accepte une archive de 512 Mio au maximum. Le compte
@@ -7234,7 +7243,8 @@ de la taille et du SHA-256, l’archive remplace le fichier d’attente
 redémarrage de service n’a lieu. L’empreinte contrôle le transfert, elle ne
 constitue pas une autorisation de déploiement.
 
-Le test local `bash deploy/vps-dev/test-receiver.sh` utilise un conteneur
+Le test local `bash deploy/vps-dev/test-transfer.sh` simule les réponses GitHub
+sans accès réseau. `bash deploy/vps-dev/test-receiver.sh` utilise un conteneur
 jetable. L’installateur conserve l’ancienne règle dans
 `/var/lib/ucg-deploy/.ssh/authorized_keys.before-transfer`. Pour rétablir la
 règle de test, vérifier d’abord que la clé n’a pas changé depuis l’installation

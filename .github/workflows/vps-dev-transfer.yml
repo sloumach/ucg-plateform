@@ -1,20 +1,33 @@
-name: VPS DEV - Transfert manuel
+name: VPS DEV - Transfert des images
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Release candidate]
+    types: [completed]
+    branches: [main]
 
 permissions:
   actions: read
   contents: read
 
-concurrency:
-  group: vps-dev-transfer
-  cancel-in-progress: false
-
 jobs:
   transfer:
     name: Transfer tested images without deploying
-    if: github.ref == 'refs/heads/main'
+    # For workflow_run, github.sha refers to the default branch at dispatch time.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        vars.UCG_DEV_AUTO_TRANSFER == 'true' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_sha == github.sha &&
+        github.event.workflow_run.conclusion == 'success'))
+    concurrency:
+      group: vps-dev-transfer
+      cancel-in-progress: false
     environment:
       name: vps-dev
       deployment: false
@@ -26,20 +39,27 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+          SOURCE_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
           repo="repos/$GITHUB_REPOSITORY"
           [[ $(gh api "$repo/git/ref/heads/main" --jq '.object.sha') == "$GITHUB_SHA" ]]
           runs="$repo/actions/workflows/release-candidate.yml/runs"
-          run_id=$(gh api "$runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" |
-            jq -er --arg sha "$GITHUB_SHA" --arg repo "$GITHUB_REPOSITORY" '
-              .workflow_runs[0] | select(.head_repository.full_name == $repo and
-                .head_branch == "main" and .head_sha == $sha and .event == "push" and
-                .status == "completed" and .conclusion == "success") | .id') || {
+          run=$(gh api "$runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '
+            .workflow_runs[0] | [.id, .run_attempt, .head_repository.full_name,
+            .head_branch, .head_sha, .event, .status, .conclusion] | @tsv')
+          IFS=$'\t' read -r run_id attempt source branch sha event status result <<< "$run"
+          [[ $run != *$'\n'* && $run_id =~ ^[1-9][0-9]*$ && $attempt =~ ^[1-9][0-9]*$ &&
+             $source == "$GITHUB_REPOSITORY" && $branch == main && $sha == "$GITHUB_SHA" &&
+             $event == push && $status == completed && $result == success ]] || {
             echo '::error::Wait for Release candidate to succeed on this main commit.'
             exit 1
           }
-          [[ $run_id =~ ^[1-9][0-9]*$ ]]
+          if [[ $GITHUB_EVENT_NAME == workflow_run && $run_id:$attempt != "$SOURCE_RUN:$SOURCE_ATTEMPT" ]]; then
+            echo '::error::The triggering run no longer matches the latest preparation.'
+            exit 1
+          fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
 
       - name: Download only the tested PHP and Nginx archive
@@ -61,6 +81,14 @@ jobs:
           (( size > 0 && size <= 512 * 1024 * 1024 ))
           sha256sum images.tar.gz | cmp - SHA256SUMS
           gzip -t images.tar.gz
+
+      - name: Recheck main after downloading the archive
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ $(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha') == "$GITHUB_SHA" ]]
 
       - name: Send to the restricted receiver and check its receipt
         shell: bash
