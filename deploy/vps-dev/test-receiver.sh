@@ -55,6 +55,9 @@ done
 reject '' ''
 reject 'id' ''
 reject 'sftp' ''
+reject 'ucg-activate main' ''
+reject 'ucg-activate; id' ''
+reject 'ucg-activate' ''
 reject "$command 5; echo ok" test
 reject "$command 5" bad
 reject "$command 5" longer

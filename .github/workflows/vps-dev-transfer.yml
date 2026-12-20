@@ -2,6 +2,11 @@ name: VPS DEV - Transfert des images
 
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Also activate this release on DEV (requires UCG_DEV_AUTO_DEPLOY)
+        type: boolean
+        default: false
   workflow_run:
     workflows: [Release candidate]
     types: [completed]
@@ -13,7 +18,7 @@ permissions:
 
 jobs:
   transfer:
-    name: Transfer tested images without deploying
+    name: Transfer tested images and optionally activate DEV
     # For workflow_run, github.sha refers to the default branch at dispatch time.
     if: >-
       github.ref == 'refs/heads/main' &&
@@ -32,7 +37,7 @@ jobs:
       name: vps-dev
       deployment: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - name: Require the latest successful preparation for this main commit
         id: candidate
@@ -61,6 +66,12 @@ jobs:
             exit 1
           fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Require explicit activation on this repository
+        if: inputs.deploy && vars.UCG_DEV_AUTO_DEPLOY != 'true'
+        run: |
+          echo '::error::Set UCG_DEV_AUTO_DEPLOY only after installing the VPS service.'
+          exit 1
 
       - name: Download only the tested PHP and Nginx archive
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -95,6 +106,7 @@ jobs:
         env:
           UCG_SSH_KNOWN_HOSTS: ${{ vars.UCG_SSH_KNOWN_HOSTS }}
           UCG_SSH_PRIVATE_KEY: ${{ secrets.UCG_SSH_PRIVATE_KEY }}
+          ACTIVATE: ${{ vars.UCG_DEV_AUTO_DEPLOY == 'true' && (github.event_name == 'workflow_run' || inputs.deploy) }}
         run: |
           set -euo pipefail
           umask 077
@@ -111,12 +123,18 @@ jobs:
           read -r digest _ < SHA256SUMS
           [[ $digest =~ ^[a-f0-9]{64}$ ]]
           size=$(stat -c %s images.tar.gz)
-          reply=$(ssh -F none -T -a -x -i "$work/key" \
+          connection=(ssh -F none -T -a -x -i "$work/key" \
             -o BatchMode=yes -o IdentitiesOnly=yes -o IdentityAgent=none \
             -o PreferredAuthentications=publickey -o ConnectTimeout=12 \
             -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 \
             -o GlobalKnownHostsFile=none -o UserKnownHostsFile="$work/known_hosts" \
             -o UpdateHostKeys=no -o ClearAllForwardings=yes \
-            ucg-deploy@ucgorg.abdessalem.tn "ucg-receive $GITHUB_SHA $digest $size" < images.tar.gz)
+            -o ServerAliveInterval=20 -o ServerAliveCountMax=6 ucg-deploy@ucgorg.abdessalem.tn)
+          reply=$("${connection[@]}" "ucg-receive $GITHUB_SHA $digest $size" < images.tar.gz)
           [[ $reply == "UCG_RECEIVED $GITHUB_SHA $digest $size" ]]
           echo "UCG transfer verified for $GITHUB_SHA ($size bytes, SHA-256 $digest)."
+          if [[ $ACTIVATE == true ]]; then
+            receipt=$("${connection[@]}" ucg-activate </dev/null)
+            [[ $receipt == "UCG_DEPLOYED $GITHUB_SHA $digest" ]]
+            echo "UCG DEV deployment verified for $GITHUB_SHA."
+          fi

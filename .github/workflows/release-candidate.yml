@@ -48,6 +48,11 @@ jobs:
       - name: Test candidate guards
         run: node --test front/tests/real-api/release.test.mjs
 
+      - name: Test DEV deployment guards offline
+        run: |
+          bash deploy/vps-dev/test-transfer.sh
+          python3 -B -m unittest discover -s deploy/vps-dev
+
       - name: Install locked frontend build dependencies
         run: npm ci
         working-directory: front
@@ -100,6 +105,7 @@ jobs:
         run: bash deploy/vps-dev/smoke.sh "$CANDIDATE" "$GITHUB_SHA"
 
       - name: Package the two tested DEV images
+        id: dev_images
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
@@ -110,6 +116,16 @@ jobs:
             | gzip -1 > images.tar.gz
           gzip -t images.tar.gz
           sha256sum images.tar.gz > SHA256SUMS
+          echo "digest=$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_OUTPUT"
+          bytes=$(docker image inspect --format '{{.Size}}' "ucg-vps-dev-php:$GITHUB_SHA" "ucg-vps-dev-web:$GITHUB_SHA" | awk '{s+=$1} END {printf "%.0f",s}')
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
+          cd "$GITHUB_WORKSPACE"
+          # Bind the archive to the database schema and the VPS-side configuration.
+          {
+            echo "schema=$(git rev-parse HEAD:back/database/migrations)"
+            echo "compose=$(git rev-parse HEAD:deploy/vps-dev/compose.yaml)"
+            echo "checks=$(git rev-parse HEAD:deploy/vps-dev/check.sh)"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Publish tested DEV images for one day
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -119,6 +135,15 @@ jobs:
           path: ${{ runner.temp }}/ucg-vps-dev/
           if-no-files-found: error
           compression-level: 0
+          retention-days: 1
+
+      - name: Publish independent DEV receipt for the server
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ucg-proof-${{ github.run_attempt }}-${{ steps.dev_images.outputs.digest }}-${{ steps.dev_images.outputs.schema }}-${{ steps.dev_images.outputs.compose }}-${{ steps.dev_images.outputs.checks }}-${{ steps.dev_images.outputs.bytes }}
+          path: ${{ runner.temp }}/ucg-vps-dev/SHA256SUMS
+          if-no-files-found: error
           retention-days: 1
 
       - name: Publish verified candidate artifact

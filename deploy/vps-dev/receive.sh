@@ -11,6 +11,12 @@ if [[ $request == 'echo UCG_ORIGINAL_TEST' ]]; then
     echo UCG_SSH_DEV_OK
     exit 0
 fi
+if [[ $request == ucg-activate ]]; then
+    # Only the fixed unit may cross the privilege boundary. No SSH arguments or input.
+    sudo -n /usr/bin/systemctl start ucg-dev-deploy.service </dev/null
+    cat /run/ucg-dev-deploy.receipt
+    exit 0
+fi
 pattern='^ucg-receive ([a-f0-9]{40}) ([a-f0-9]{64}) ([1-9][0-9]{0,8})$'
 [[ $request =~ $pattern ]] || fail 'command'
 revision=${BASH_REMATCH[1]}
@@ -24,7 +30,12 @@ cd "$directory"
 exec 9<.
 flock -n 9 || fail 'busy'
 free=$(df -B1 --output=avail . | tail -n 1)
-(( free >= size + 2 * 1024 * 1024 * 1024 )) || fail 'insufficient space'
+# An installed switch separately budgets the protected copy, import and new layers.
+reserve=2048
+if [[ -f /etc/systemd/system/ucg-dev-deploy.service ]]; then
+    reserve=1536
+fi
+(( free >= size + reserve * 1024 * 1024 )) || fail 'insufficient space'
 
 # Read one extra byte to detect oversized streams. Never unpack or execute the input.
 rm -f -- .upload

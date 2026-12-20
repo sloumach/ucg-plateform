@@ -7237,11 +7237,11 @@ envois automatiques. **Run workflow** reste disponible pour le transfert manuel.
 La [commande imposée par OpenSSH](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT)
 conserve le test SSH et accepte une archive de 512 Mio au maximum. Le compte
 `ucg-deploy` doit rester sans groupe supplémentaire. Une seule réception peut
-s’exécuter à la fois et elle réserve 2 Gio libres sur le disque. Après contrôle
+s’exécuter à la fois. Elle réserve 2 Gio libres, ou 1,5 Gio une fois le service
+de bascule installé avec ses propres contrôles de capacité. Après contrôle
 de la taille et du SHA-256, l’archive remplace le fichier d’attente
-`/var/lib/ucg-deploy/incoming/images.tar.gz`. Aucun chargement Docker ni
-redémarrage de service n’a lieu. L’empreinte contrôle le transfert, elle ne
-constitue pas une autorisation de déploiement.
+`/var/lib/ucg-deploy/incoming/images.tar.gz`. La réception seule laisse les
+services en place. La bascule utilise une commande SSH distincte.
 
 Le test local `bash deploy/vps-dev/test-transfer.sh` simule les réponses GitHub
 sans accès réseau. `bash deploy/vps-dev/test-receiver.sh` utilise un conteneur
@@ -7249,6 +7249,51 @@ jetable. L’installateur conserve l’ancienne règle dans
 `/var/lib/ucg-deploy/.ssh/authorized_keys.before-transfer`. Pour rétablir la
 règle de test, vérifier d’abord que la clé n’a pas changé depuis l’installation
 puis restaurer cette copie avec les droits d’origine.
+
+#### Bascule automatique du VPS DEV
+
+L’installateur `deploy/vps-dev/install-automation.sh` vise uniquement le serveur
+DEV déjà passé de `9f2b8f29` à `179eefa3`. Vérifier les empreintes de ce fichier,
+de `deploy.py` et de `receive.sh` depuis le commit approuvé avant de lancer
+`sudo bash ./install-automation.sh` dans leur dossier. Il contrôle la version
+active et conserve le récepteur initial dans `/opt/ucg-dev/automation/receiver.before`.
+Il autorise uniquement le démarrage de l’unité `ucg-dev-deploy.service` via sudo.
+L’installation ne démarre pas cette unité.
+
+1. Une fois le contrôle du VPS réussi, définir la variable de dépôt
+   `UCG_DEV_AUTO_DEPLOY` à `true`. Conserver `UCG_DEV_AUTO_TRANSFER=true` pour
+   les futurs push sur `main`.
+2. Pour la première mise en ligne, lancer **VPS DEV - Transfert des images**
+   sur `main` en cochant la case d’activation. Sans cette case, un lancement
+   manuel se limite au transfert. Pour un push, les deux variables doivent
+   être actives pour déclencher la bascule après validation de la livraison.
+3. Vérifier le résultat dans Actions et avec
+   `sudo journalctl -u ucg-dev-deploy.service -n 60 --no-pager -o cat`.
+   Mettre `UCG_DEV_AUTO_DEPLOY` à `false` coupe les futures demandes d’activation
+   du workflow. Une opération en cours continue sur le serveur.
+
+Le VPS interroge l’API publique GitHub avant l’import et avant la bascule.
+Le nom de l’artefact `ucg-proof-…` associe l’empreinte de l’archive à la tentative
+réussie de **Release candidate** et aux versions approuvées des migrations,
+de Compose et des contrôles HTTP. Si l’API est indisponible, si la preuve
+a expiré après un jour ou si ces fichiers changent, le déploiement s’arrête.
+Toute évolution du schéma exige une revue et une mise à jour explicite des
+empreintes du serveur. Aucune migration automatique sur le VPS.
+
+Le service contrôle la place disponible, sauvegarde PostgreSQL et les fichiers
+avec Restic puis teste la restauration isolément. En cas d’échec de démarrage
+ou des contrôles, il tente de relancer les cinq services avec les anciennes
+images et signale l’échec à GitHub. Le retour est applicatif, sans restauration
+de la base. La rotation cible uniquement les images UCG enregistrées dans
+`versions.json`. Si nécessaire elle retire la version déjà remplacée avant
+l’import, en gardant la version active pour le retour. Après succès, la version
+remplacée devient le nouveau point de retour.
+
+Pour revenir manuellement à la version précédente depuis une version saine,
+suspendre l’activation dans GitHub puis exécuter
+`sudo python3 -I /opt/ucg-dev/automation/deploy.py rollback`. Le contrôle
+`sudo python3 -I /opt/ucg-dev/automation/deploy.py check` ne redémarre rien.
+Les tests hors ligne se lancent avec `python3 -B -m unittest discover -s deploy/vps-dev`.
 
 #### Préparation manuelle d’un candidat
 
